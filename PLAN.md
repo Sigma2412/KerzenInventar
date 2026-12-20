@@ -1,0 +1,315 @@
+# KerzenInventar – Projektplan
+
+Stand: 2026-12-20
+
+Private Inventar-App für zwei (oder mehr) Personen. Läuft als **Progressive Web App (PWA)**
+auf Android und iOS, funktioniert offline und synchronisiert über eine Datei im eigenen
+Google Drive. Keine Kosten, keine Installation über App-Stores.
+
+---
+
+## 1. Rahmenbedingungen
+
+| Anforderung | Umsetzung |
+|---|---|
+| Android + iOS, ohne Store | PWA, im Browser öffnen → „Zum Home-Bildschirm hinzufügen“ |
+| Keine Kosten | Hosting auf GitHub Pages, Sync über Google Apps Script (beides kostenlos) |
+| Offline nutzbar | Service Worker (App-Dateien) + IndexedDB (Daten, Bilder) |
+| Synchronisation | Eine JSON-Datei im Google Drive der Nutzer, Zugriff über ein Apps-Script |
+| Kein Google-Cloud-Projekt | Apps-Script-Web-App statt eigener OAuth-Client |
+| Weitergabe an andere | Jede Nutzergruppe richtet ihr **eigenes** Drive + Script ein; das Repo enthält keine persönlichen Daten |
+| Paketmanager | yarn (Yarn 4 über Corepack) |
+
+**Im Repository dürfen nie auftauchen:** API-Keys, Tokens, Script-URLs, Drive-Datei-IDs,
+Links zu persönlichen Drives, Inventardaten. Alle diese Werte werden ausschließlich lokal
+auf dem Gerät (in den App-Einstellungen) bzw. in den Script-Properties gespeichert.
+
+---
+
+## 2. Synchronisation über Google Apps Script
+
+### Warum Apps Script statt Drive API
+
+Ein direkter Zugriff auf die Drive API aus dem Browser erfordert zwingend einen OAuth-Client
+und damit ein Google-Cloud-Projekt. Ein Apps Script (script.google.com) braucht das nicht
+sichtbar: Google verwaltet das Projekt im Hintergrund. Weitere Vorteile:
+
+- Kein Google-Login-Popup in der App → umgeht die bekannten Probleme mit OAuth in iOS-PWAs.
+- Kein Ablauf von Tokens, kein „App nicht verifiziert“-Dialog bei jedem Gerät.
+- Andere Haushalte können das Projekt nutzen, ohne dass der Entwickler irgendetwas für sie
+  freigeben muss: Sie richten ihr eigenes Script in ihrem eigenen Drive ein.
+
+### Ablauf der Einrichtung (pro Haushalt, einmalig)
+
+1. Eine Person (Besitzer) legt in ihrem Drive einen Ordner an, z. B. `KerzenInventar`, darin
+   eine **leere** Datei `inventar.json` und einen Unterordner `bilder`.
+   Die Datei kann mit der zweiten Person geteilt werden (zur Ansicht / als Backup-Zugriff),
+   technisch nötig ist das nicht.
+2. Der Besitzer legt auf script.google.com ein neues Projekt an und kopiert den Code aus
+   `apps-script/Code.gs` (aus diesem Repo) hinein.
+3. In den Script-Properties werden eingetragen:
+   - `FILE_ID` – ID der Datei `inventar.json`
+   - `IMAGE_FOLDER_ID` – ID des Ordners `bilder`
+   - `SECRET` – ein selbst gewähltes, zufälliges Passwort (Zugangsschlüssel)
+4. Bereitstellen als Web-App: *Ausführen als: Ich*, *Zugriff: Jeder*.
+   („Jeder mit Google-Konto“ funktioniert mit Aufrufen aus einer fremden Website nicht.)
+5. Auf jedem Gerät: App öffnen → Einstellungen → Script-URL und Zugangsschlüssel eintragen.
+   Beides wird nur lokal auf dem Gerät gespeichert.
+
+Die Web-App-URL plus `SECRET` sind der Zugang zu den Daten. Wer beides kennt, kann lesen und
+schreiben; deshalb beides nicht öffentlich teilen.
+
+### Einschränkung auf genau eine Datei
+
+Das Script arbeitet ausschließlich mit der Datei `FILE_ID` und dem Ordner `IMAGE_FOLDER_ID`.
+Hinweis: Google zeigt bei der Autorisierung trotzdem die allgemeine Drive-Berechtigung an,
+weil Apps Script keine feinere Berechtigung für einzelne Dateien kennt. Der Code ist kurz und
+im Repo einsehbar; er greift nachweislich nur auf diese beiden IDs zu.
+
+### Script-Schnittstelle (Entwurf)
+
+Alle Aufrufe per `POST` mit `Content-Type: text/plain` (vermeidet CORS-Preflight),
+Body ist JSON mit `secret` und `action`:
+
+| action | Eingabe | Antwort |
+|---|---|---|
+| `pull` | – | `{ revision, data }` (leere Datei → leeres Inventar, `revision: 0`) |
+| `push` | `{ baseRevision, data }` | `{ ok: true, revision }` oder `{ ok: false, conflict: true, revision, data }` |
+| `uploadImage` | `{ name, mimeType, base64 }` | `{ fileId }` |
+| `getImage` | `{ fileId }` | `{ mimeType, base64 }` |
+
+`push` nutzt den `LockService` und schreibt nur, wenn `baseRevision` der aktuellen Revision
+entspricht (optimistisches Sperren). Sonst muss die App erst neu holen und zusammenführen.
+
+---
+
+## 3. Zusammenführen und Konflikte (wie ein Merge in Git)
+
+Jedes Gerät speichert neben seinem aktuellen Stand den **zuletzt synchronisierten Stand**
+(„Basis“). Beim Sync wird ein Drei-Wege-Vergleich pro Knoten und pro Feld gemacht:
+
+| Basis → Lokal | Basis → Remote | Ergebnis |
+|---|---|---|
+| unverändert | unverändert | nichts zu tun |
+| geändert | unverändert | lokale Version übernehmen |
+| unverändert | geändert | Remote-Version übernehmen |
+| geändert | geändert, gleiche Felder gleich | automatisch zusammenführen |
+| geändert | geändert, verschiedene Felder | automatisch zusammenführen (feldweise) |
+| geändert | **dasselbe Feld unterschiedlich** | **Konflikt** |
+| gelöscht | geändert (oder umgekehrt) | **Konflikt** |
+| neu angelegt | neu angelegt | kein Konflikt (unterschiedliche IDs) |
+
+- Gelöschte Knoten bleiben als „Grabstein“ (`deleted: true`) erhalten, damit sie beim Merge
+  nicht wieder auftauchen.
+- Jeder Knoten hat `updatedAt` (Zeitstempel) – zur Anzeige im Konfliktdialog und zur
+  Information, nicht zur automatischen Entscheidung.
+- **Konfliktdialog:** Zeigt pro betroffenem Knoten beide Versionen nebeneinander, abweichende
+  Felder hervorgehoben. Pro Konflikt wählt man „meine Version“, „andere Version“ oder
+  (feldweise) eine Mischung. Erst wenn alle Konflikte gelöst sind, wird hochgeladen.
+- Bis zur Lösung bleibt der lokale Stand unverändert nutzbar; der Sync-Status zeigt
+  „Konflikte offen“.
+- Strukturelle Folgekonflikte (z. B. Item in Kategorie verschoben, die der andere gelöscht hat)
+  werden ebenfalls als Konflikt angezeigt.
+
+Sync wird ausgelöst beim Start der App, wenn das Gerät wieder online ist, und manuell per Knopf.
+
+---
+
+## 4. Baumstruktur und Regeln
+
+- **Oberste Ebene = Preis-Kategorien** (Pflicht). Jede hat einen Preis, z. B. „2,50 €“.
+- Darunter beliebig verschachtelte Unterkategorien (z. B. Tiere → Vögel).
+- Items können in jeder Kategorie liegen, auch direkt in einer Preis-Kategorie.
+- Auf oberster Ebene liegen keine Items.
+- **Der Preis eines Items wird aus seiner Preis-Kategorie abgeleitet** (nicht separat gespeichert).
+  Verschieben in einen anderen Preis-Zweig ändert damit automatisch den Preis; ändert man den
+  Preis einer Preis-Kategorie, gilt er für alle Items darin.
+- Der Preis wird zur Übersicht an **jedem** Knoten angezeigt.
+- **Löschen einer Kategorie** ist nur erlaubt, wenn sie (inkl. Unterkategorien) keine Items
+  mehr enthält, die noch im Sortiment sind. Enthaltene ausgelistete Items werden nach Rückfrage
+  mitgelöscht.
+- **Aktionen** (Bearbeiten, Verschieben, Löschen) über ein Kebab-Menü (⋮) am Knoten.
+- **Verschieben:** Man navigiert durch den Baum zum Ziel-Zweig; unterwegs können neue
+  Unterkategorien angelegt werden. Kategorien lassen sich ebenso verschieben (nicht in sich
+  selbst oder eigene Unterkategorien; eine Preis-Kategorie bleibt auf oberster Ebene).
+
+---
+
+## 5. Bestände und Darstellung
+
+- Soll und Haben sind ganze Zahlen ≥ 0.
+- **Farben pro Item:**
+  - rot: Haben = 0 (und Soll > 0)
+  - gelb: 0 < Haben < Soll
+  - grün: Haben ≥ Soll
+  - neutral: Soll = 0 und Haben = 0
+- **Kategorien** zeigen die Summe ihrer Items (nur Items im Sortiment), z. B. `2 € (5/10)`,
+  in derselben Farblogik. Pro Item wird dabei höchstens das Soll gezählt
+  (Summe von `min(Haben, Soll)`), damit ein Überbestand bei einem Item keine Lücke bei einem
+  anderen verdeckt.
+- **Ausgelistete Items** sind ausgeblendet; ein Schalter blendet sie ausgegraut ein. Sie
+  zählen nicht in die Summen.
+- **Fehlliste exportieren** (Knopf): erzeugt eine Liste aller Items im Sortiment mit
+  Haben < Soll, gruppiert nach Preis und Kategorie, mit fehlender Menge. Ausgabe als Text
+  über das Teilen-Menü des Handys (z. B. Messenger, Notizen) und als CSV-Download.
+- **Vorgemerkt für später:** Feld „Herzustellen“ (für Bestellungen), Suche/Filter, Notizen,
+  Sortierung.
+
+---
+
+## 6. Bilder
+
+- Aufnahme direkt mit der Handykamera (`<input type="file" accept="image/*" capture>`),
+  alternativ Auswahl aus der Galerie.
+- Vor dem Hochladen wird das Bild im Browser verkleinert (max. ca. 1280 px, JPEG).
+- Upload über das Script in den Drive-Ordner `bilder`; am Item wird die Drive-Datei-ID gespeichert.
+- Bilder werden lokal in IndexedDB zwischengespeichert und sind danach offline sichtbar.
+- Offline aufgenommene Bilder werden vorgemerkt und beim nächsten Sync hochgeladen.
+
+---
+
+## 7. Architektur
+
+```
+┌──────────────────── PWA (Browser / Home-Bildschirm) ─────────────────────┐
+│  UI (Svelte): Baumansicht, Kebab-Menü, Formulare, Verschieben-Dialog,     │
+│               Konfliktdialog, Einstellungen                               │
+│        │                                                                  │
+│  Domain: Baum aufbauen, Regeln (Löschen/Verschieben), Summen, Farben,     │
+│          Drei-Wege-Merge, Fehlliste                                       │
+│        │                                                                  │
+│  Repository ──► IndexedDB (aktueller Stand, Basis-Stand, Bilder, Queue)   │
+│        │                                                                  │
+│  SyncService ──► ScriptClient ──► Apps Script Web-App ──► Google Drive    │
+│                                                                           │
+│  Service Worker: App-Dateien offline verfügbar                            │
+└───────────────────────────────────────────────────────────────────────────┘
+```
+
+### Datenmodell
+
+Flache Liste von Knoten mit `parentId`; der Baum wird in der UI aufgebaut.
+
+```ts
+type Size = "Klein" | "Mittel" | "Groß" | "Riesig";
+
+interface BaseNode {
+  id: string;              // UUID (crypto.randomUUID)
+  parentId: string | null; // null nur bei Preis-Kategorien
+  name: string;
+  sortIndex: number;
+  updatedAt: string;       // ISO-Zeitstempel
+  deleted?: boolean;       // Grabstein
+}
+
+interface PriceCategory extends BaseNode {
+  type: "price";
+  parentId: null;
+  priceCents: number;      // Preis in Cent, z. B. 250 für 2,50 €
+}
+
+interface Category extends BaseNode {
+  type: "category";
+}
+
+interface Item extends BaseNode {
+  type: "item";
+  size?: Size;
+  imageFileId?: string;    // Drive-Datei-ID
+  target: number;          // Soll, ganzzahlig ≥ 0
+  actual: number;          // Haben, ganzzahlig ≥ 0
+  discontinued: boolean;   // aus dem Sortiment genommen
+  // Preis: abgeleitet aus der Preis-Kategorie
+}
+
+type Node = PriceCategory | Category | Item;
+
+interface InventoryFile {
+  schemaVersion: 1;
+  nodes: Node[];
+}
+```
+
+### Technik
+
+- Vite + TypeScript + Svelte
+- `vite-plugin-pwa` (Service Worker, Manifest)
+- `idb` (IndexedDB)
+- Vitest (Unit-Tests für Baumlogik und Merge)
+- Yarn 4 über Corepack, `nodeLinker: node-modules`
+- Deployment auf GitHub Pages über GitHub Actions
+
+---
+
+## 8. Projektstruktur
+
+```
+KerzenInventar/
+├─ README.md                  # Installation, Einrichtung, Nutzung
+├─ PLAN.md                    # dieses Dokument
+├─ docs/
+│  └─ apps-script-setup.md    # Schritt-für-Schritt-Anleitung Drive + Script
+├─ apps-script/
+│  └─ Code.gs                 # Script für Google Apps Script (ohne IDs/Secrets)
+├─ .github/workflows/
+│  └─ deploy.yml              # Build + Deployment auf GitHub Pages
+├─ public/
+│  └─ icons/
+├─ src/
+│  ├─ main.ts
+│  ├─ app/                    # App-Shell, Navigation, Layout
+│  ├─ ui/
+│  │  ├─ tree/                # TreeView, TreeNode, KebabMenu
+│  │  ├─ dialogs/             # ItemForm, CategoryForm, MoveDialog, ConflictDialog
+│  │  ├─ settings/            # Script-URL, Zugangsschlüssel
+│  │  └─ common/              # Buttons, Sync-Status, Farb-Badges
+│  ├─ domain/
+│  │  ├─ model.ts
+│  │  ├─ tree.ts              # Baum, Regeln, Summen, Farben
+│  │  ├─ merge.ts             # Drei-Wege-Merge
+│  │  └─ shortageList.ts      # Fehlliste
+│  ├─ data/
+│  │  ├─ db.ts                # IndexedDB
+│  │  └─ repository.ts
+│  └─ sync/
+│     ├─ scriptClient.ts      # Aufrufe der Apps-Script-Web-App
+│     ├─ syncService.ts
+│     └─ fileAdapter.ts       # manueller Export/Import (Backup)
+├─ tests/
+├─ index.html
+├─ vite.config.ts
+├─ package.json
+└─ .yarnrc.yml
+```
+
+---
+
+## 9. Hosting auf GitHub Pages
+
+- Öffentliches Repo auf GitHub (kostenlos).
+- Ein GitHub-Actions-Workflow (`.github/workflows/deploy.yml`) baut die App bei jedem Push auf
+  `main` mit yarn und veröffentlicht sie.
+- Einmalig im Repo: *Settings → Pages → Build and deployment → Source: GitHub Actions*.
+- Adresse danach: `https://<github-benutzer>.github.io/KerzenInventar/`
+- Andere Haushalte können diese Adresse mitbenutzen (ihre Daten laufen über ihr eigenes Script)
+  oder das Repo forken und selbst hosten.
+
+---
+
+## 10. Etappen
+
+1. **Grundgerüst:** Vite/Svelte/TS mit yarn, PWA-Manifest, Offline-Start, Deploy-Workflow,
+   erste Version der README (Voraussetzungen für Windows/Linux)
+2. **Lokales Inventar:** Datenmodell, IndexedDB, Baumansicht, Kebab-Menü, Hinzufügen,
+   Bearbeiten, Löschen (mit Regeln), Verschieben, Summen und Farben, Ausgelistete-Schalter
+3. **Export/Import** als JSON (Backup) und **Fehlliste** exportieren
+4. **Sync:** Apps Script, Einstellungen, Drei-Wege-Merge, Konfliktdialog, Sync-Status
+5. **Bilder:** Kamera, Verkleinern, Upload, Cache, Offline-Warteschlange
+6. **Feinschliff:** Test auf Android und iOS, README und Setup-Anleitung fertigstellen
+
+---
+
+## 11. Arbeitsweise
+
+- Git-Operationen (commit, push, Branches) führt der Projektinhaber selbst aus.
+- Claude Code bearbeitet nur Dateien im Projektordner.

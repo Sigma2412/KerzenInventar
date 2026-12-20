@@ -1,0 +1,30 @@
+# Abhängigkeiten
+node_modules/
+
+# Build-Ausgabe
+dist/
+dev-dist/
+
+# Yarn 4 (Berry) – nur die Konfiguration einchecken
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+.pnp.*
+
+# Lokale Konfiguration / Geheimnisse
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Editor / Betriebssystem
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+coverage/
