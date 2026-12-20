@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#7a4a1f"/>
+  <!-- Flamme -->
+  <path d="M256 84c34 44 52 76 52 104a52 52 0 0 1-104 0c0-28 18-60 52-104z" fill="#ffcf5a"/>
+  <path d="M256 140c14 20 22 34 22 48a22 22 0 0 1-44 0c0-14 8-28 22-48z" fill="#fff4d0"/>
+  <!-- Docht -->
+  <rect x="250" y="226" width="12" height="30" rx="4" fill="#3b2410"/>
+  <!-- Kerze -->
+  <rect x="176" y="252" width="160" height="196" rx="20" fill="#fbf7f1"/>
+  <path d="M176 290c30 0 30 22 54 22s26-26 54-26 28 18 52 18v-32c0-11-9-20-20-20H196c-11 0-20 9-20 20z" fill="#efe4d4"/>
+</svg>

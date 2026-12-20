@@ -24,6 +24,7 @@ dev-dist/
 .vscode/*
 !.vscode/extensions.json
 .idea/
+.vs/
 .DS_Store
 Thumbs.db
 *.log

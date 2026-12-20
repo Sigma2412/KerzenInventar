@@ -1,0 +1,6 @@
+# Einheitliche Zeilenenden (LF) im Repository, egal ob unter Windows oder Linux gearbeitet wird
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.jpg binary

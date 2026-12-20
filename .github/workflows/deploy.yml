@@ -1,0 +1,62 @@
+# Baut die App und veröffentlicht sie auf GitHub Pages.
+# Einmalig nötig: Repository → Settings → Pages → Build and deployment → Source: "GitHub Actions"
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+
+      # Corepack ist ab Node 25 nicht mehr enthalten und wird hier nachinstalliert.
+      - name: Yarn über Corepack aktivieren
+        run: |
+          npm install -g corepack
+          corepack enable
+
+      - name: Abhängigkeiten installieren
+        run: yarn install --immutable
+
+      - name: Typprüfung
+        run: yarn check
+
+      - name: Tests
+        run: yarn test
+
+      - name: Build
+        run: yarn build
+        env:
+          # Pages liefert unter /<repository-name>/ aus
+          BASE_PATH: /${{ github.event.repository.name }}/
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
