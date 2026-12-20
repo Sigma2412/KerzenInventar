@@ -3136,6 +3136,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"idb@npm:^8.0.4":
+  version: 8.0.4
+  resolution: "idb@npm:8.0.4"
+  checksum: 10c0/b789f1382c180098859e1eba6ea0de342faa27598a427195508755e9d06c31daa88bc70a89665685849338978bf901a3b5bc420d7c8cf365f1a4d91d3f607f62
+  languageName: node
+  linkType: hard
+
 "internal-slot@npm:^1.1.0":
   version: 1.1.0
   resolution: "internal-slot@npm:1.1.0"
@@ -3516,6 +3523,7 @@ __metadata:
     "@tsconfig/svelte": "npm:^5.0.9"
     "@types/node": "npm:^26.6.12"
     "@vite-pwa/assets-generator": "npm:^2.0.0"
+    idb: "npm:^8.0.4"
     svelte: "npm:^5.62.0"
     svelte-check: "npm:^4.8.1"
     typescript: "npm:^7.1.2"

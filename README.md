@@ -9,8 +9,8 @@ Private Inventar-App als **Progressive Web App (PWA)** für Android und iOS.
 
 Details zu Architektur und Planung: [PLAN.md](PLAN.md)
 
-> **Stand:** Etappe 1 (Grundgerüst). Die App startet, ist offline-fähig und installierbar,
-> enthält aber noch keine Inventar-Funktionen.
+> **Stand:** Etappe 2 (lokales Inventar). Das Inventar lässt sich vollständig bearbeiten und
+> wird auf dem Gerät gespeichert. Synchronisation zwischen Geräten folgt in Etappe 4.
 
 ---
 
@@ -27,6 +27,47 @@ Wer die App nur benutzen möchte, braucht nichts zu installieren außer einem ak
 3. Die App einmal online öffnen. Danach startet sie auch ohne Internet.
 
 Gibt es eine neue Version, erscheint unten ein Hinweis mit dem Knopf *Aktualisieren*.
+
+### Bedienung
+
+Das Inventar ist ein Baum:
+
+```
+2,00 €                 ← Preis-Kategorie (oberste Ebene, Pflicht)
+  Tiere                ← Unterkategorie (beliebig verschachtelbar)
+    Vögel
+      Spatz            ← Item
+  Rose                 ← Items dürfen auch direkt unter einem Preis liegen
+```
+
+- **Preis-Kategorie anlegen:** Knopf *+ Preis*. Jeder Preis kommt nur einmal vor.
+- **Aufklappen / Zuklappen:** auf eine Kategorie tippen. *Alle einklappen* klappt alles zu.
+- **Aktionen:** das Menü **⋮** rechts an jedem Eintrag bietet je nach Art
+  *Unterkategorie anlegen*, *Item anlegen*, *Bearbeiten/Umbenennen/Preis ändern*,
+  *Verschieben* und *Löschen*.
+- **Item bearbeiten:** auf das Item tippen (oder ⋮ → *Bearbeiten*).
+- **Preis eines Items:** wird automatisch von der Preis-Kategorie übernommen. Ändert sich der Preis,
+  das Item einfach in den passenden Preis-Zweig verschieben.
+- **Verschieben:** durch den Baum zum Ziel navigieren (oben über die Pfadleiste zurück),
+  bei Bedarf unterwegs neue Kategorien anlegen, dann *Hierher verschieben*.
+- **Löschen:** Kategorien lassen sich nur löschen, wenn darin keine Items mehr im Sortiment sind.
+  Ausgelistete Items und leere Unterkategorien werden dabei mitgelöscht.
+- **Ausgelistete Items** („aus dem Sortiment genommen“) sind ausgeblendet. Der Schalter
+  *Ausgelistete anzeigen* blendet sie durchgestrichen ein. Sie zählen nicht in die Summen.
+
+**Bestände** werden als *Haben/Soll* angezeigt:
+
+| Farbe | Bedeutung |
+|---|---|
+| rot | nichts vorhanden (Haben = 0) |
+| gelb | angebrochen (Haben kleiner als Soll) |
+| grün | vollständig (Haben mindestens Soll) |
+| grau | weder Soll noch Haben |
+
+Kategorien zeigen die Summe aller enthaltenen Items. Dabei zählt pro Item höchstens das Soll,
+damit ein Überbestand bei einem Item keine Lücke bei einem anderen verdeckt.
+
+Die Daten liegen bis Etappe 4 nur auf dem jeweiligen Gerät (im Browser-Speicher).
 
 Die Einrichtung der Synchronisation über Google Drive wird mit Etappe 4 beschrieben.
 
@@ -135,9 +176,10 @@ Hinweise:
 ├─ public/icon.svg                App-Icon (daraus werden beim Build alle PNG-Icons erzeugt)
 ├─ src/
 │  ├─ main.ts                     Einstiegspunkt
-│  ├─ app/                        App-Shell, globale Styles, globaler Zustand
-│  ├─ ui/                         Svelte-Komponenten
-│  └─ domain/                     Fachlogik ohne UI (Baum, Merge, Formatierung)
+│  ├─ app/                        App-Shell, globale Styles, Inventar- und UI-Zustand
+│  ├─ ui/                         Svelte-Komponenten (tree/, dialogs/, common/)
+│  ├─ domain/                     Fachlogik ohne UI (Datenmodell, Baumregeln, Formatierung)
+│  └─ data/                       lokale Speicherung (IndexedDB)
 ├─ tests/                         Unit-Tests (Vitest)
 ├─ index.html
 ├─ vite.config.ts                 Build- und PWA-Konfiguration

@@ -1,6 +1,15 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import OnlineStatus from '../ui/common/OnlineStatus.svelte';
   import UpdateBanner from '../ui/common/UpdateBanner.svelte';
+  import TreeView from '../ui/tree/TreeView.svelte';
+  import DialogHost from '../ui/dialogs/DialogHost.svelte';
+  import { inventory } from './inventory.svelte';
+  import { ui } from './ui.svelte';
+
+  onMount(() => {
+    void inventory.load();
+  });
 </script>
 
 <header class="app-header">
@@ -9,12 +18,37 @@
 </header>
 
 <main class="app-main">
-  <section class="empty-state">
-    <p>Noch keine Einträge.</p>
-    <p class="hint">Die Inventar-Ansicht folgt in Etappe 2.</p>
-  </section>
+  {#if inventory.errorMessage}
+    <p class="form-error" role="alert">
+      {inventory.errorMessage}
+      <button class="dismiss" onclick={() => (inventory.errorMessage = null)}>OK</button>
+    </p>
+  {/if}
+
+  {#if inventory.status === 'loading'}
+    <p class="loading">Lade Inventar …</p>
+  {:else if inventory.status === 'ready'}
+    {#if inventory.index.byId.size > 0}
+      <div class="toolbar">
+        <label class="checkbox toggle">
+          <input
+            type="checkbox"
+            checked={ui.showDiscontinued}
+            onchange={(e) => ui.setShowDiscontinued(e.currentTarget.checked)}
+          />
+          Ausgelistete anzeigen
+        </label>
+        <button class="btn small" onclick={() => ui.collapseAll()}>Alle einklappen</button>
+        <button class="btn btn-primary small" onclick={() => ui.open({ kind: 'price-form' })}>
+          + Preis
+        </button>
+      </div>
+    {/if}
+    <TreeView />
+  {/if}
 </main>
 
+<DialogHost />
 <UpdateBanner />
 
 <style>
@@ -38,21 +72,48 @@
   }
 
   .app-main {
-    padding: 1rem;
-    padding-bottom: calc(env(safe-area-inset-bottom) + 1rem);
+    max-width: 48rem;
+    margin: 0 auto;
+    padding: 0.75rem;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 5rem);
   }
 
-  .empty-state {
-    margin-top: 3rem;
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .toggle {
+    flex: 1 1 auto;
+    font-size: 0.9rem;
+  }
+
+  .small {
+    min-height: 2.5rem;
+    padding: 0.3rem 0.8rem;
+    font-size: 0.9rem;
+  }
+
+  .loading {
     text-align: center;
     color: var(--color-text-muted);
   }
 
-  .empty-state p {
-    margin: 0.25rem 0;
+  .form-error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
   }
 
-  .hint {
-    font-size: 0.9rem;
+  .dismiss {
+    border: none;
+    background: transparent;
+    font-weight: 600;
+    cursor: pointer;
   }
 </style>

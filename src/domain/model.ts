@@ -1,0 +1,66 @@
+export const SIZES = ['Klein', 'Mittel', 'Groß', 'Riesig'] as const;
+export type Size = (typeof SIZES)[number];
+
+interface BaseNode {
+  /** UUID, automatisch erzeugt */
+  id: string;
+  /** null nur bei Preis-Kategorien (oberste Ebene) */
+  parentId: string | null;
+  /** für spätere manuelle Sortierung; aktuell wird nach Name/Preis sortiert */
+  sortIndex: number;
+  /** ISO-Zeitstempel der letzten Änderung (für den Sync) */
+  updatedAt: string;
+  /** Grabstein: gelöschte Knoten bleiben für den Sync erhalten */
+  deleted?: boolean;
+}
+
+/** Oberste Ebene. Der Preis gilt für alle Items in diesem Zweig. */
+export interface PriceCategory extends BaseNode {
+  type: 'price';
+  parentId: null;
+  /** Preis in Cent, z. B. 250 für 2,50 € */
+  priceCents: number;
+}
+
+export interface Category extends BaseNode {
+  type: 'category';
+  parentId: string;
+  name: string;
+}
+
+export interface Item extends BaseNode {
+  type: 'item';
+  parentId: string;
+  name: string;
+  size?: Size;
+  /** Drive-Datei-ID des Bildes (ab Etappe 5) */
+  imageFileId?: string;
+  /** Soll, ganzzahlig ≥ 0 */
+  target: number;
+  /** Haben, ganzzahlig ≥ 0 */
+  actual: number;
+  /** aus dem Sortiment genommen */
+  discontinued: boolean;
+  // Der Preis wird aus der Preis-Kategorie abgeleitet und nicht gespeichert.
+}
+
+export type InventoryNode = PriceCategory | Category | Item;
+export type ContainerNode = PriceCategory | Category;
+
+export interface InventoryFile {
+  schemaVersion: 1;
+  nodes: InventoryNode[];
+}
+
+/** Bearbeitbare Felder eines Items */
+export interface ItemData {
+  name: string;
+  size?: Size;
+  target: number;
+  actual: number;
+  discontinued: boolean;
+}
+
+export function isContainer(node: InventoryNode): node is ContainerNode {
+  return node.type !== 'item';
+}

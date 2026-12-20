@@ -125,6 +125,9 @@ Sync wird ausgelöst beim Start der App, wenn das Gerät wieder online ist, und 
   Verschieben in einen anderen Preis-Zweig ändert damit automatisch den Preis; ändert man den
   Preis einer Preis-Kategorie, gilt er für alle Items darin.
 - Der Preis wird zur Übersicht an **jedem** Knoten angezeigt.
+- Jeder Preis existiert nur einmal als Preis-Kategorie.
+- Sortierung (v1): Preise aufsteigend; innerhalb einer Kategorie erst Unterkategorien, dann Items,
+  jeweils alphabetisch.
 - **Löschen einer Kategorie** ist nur erlaubt, wenn sie (inkl. Unterkategorien) keine Items
   mehr enthält, die noch im Sortiment sind. Enthaltene ausgelistete Items werden nach Rückfrage
   mitgelöscht.
@@ -196,8 +199,7 @@ type Size = "Klein" | "Mittel" | "Groß" | "Riesig";
 interface BaseNode {
   id: string;              // UUID (crypto.randomUUID)
   parentId: string | null; // null nur bei Preis-Kategorien
-  name: string;
-  sortIndex: number;
+  sortIndex: number;       // für spätere manuelle Sortierung
   updatedAt: string;       // ISO-Zeitstempel
   deleted?: boolean;       // Grabstein
 }
@@ -205,15 +207,19 @@ interface BaseNode {
 interface PriceCategory extends BaseNode {
   type: "price";
   parentId: null;
-  priceCents: number;      // Preis in Cent, z. B. 250 für 2,50 €
+  priceCents: number;      // Preis in Cent, z. B. 250 für 2,50 €; Anzeigename = Preis
 }
 
 interface Category extends BaseNode {
   type: "category";
+  parentId: string;
+  name: string;
 }
 
 interface Item extends BaseNode {
   type: "item";
+  parentId: string;
+  name: string;
   size?: Size;
   imageFileId?: string;    // Drive-Datei-ID
   target: number;          // Soll, ganzzahlig ≥ 0
@@ -222,11 +228,11 @@ interface Item extends BaseNode {
   // Preis: abgeleitet aus der Preis-Kategorie
 }
 
-type Node = PriceCategory | Category | Item;
+type InventoryNode = PriceCategory | Category | Item;
 
 interface InventoryFile {
   schemaVersion: 1;
-  nodes: Node[];
+  nodes: InventoryNode[];
 }
 ```
 

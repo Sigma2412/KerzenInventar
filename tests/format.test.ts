@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatPrice } from '../src/domain/format';
+import { formatPrice, parsePrice, priceToInput } from '../src/domain/format';
 
 // Intl verwendet ein geschütztes Leerzeichen vor dem €-Zeichen.
 const normalize = (s: string) => s.replace(/\u00a0/g, ' ');
@@ -15,5 +15,27 @@ describe('formatPrice', () => {
 
   it('lehnt Bruchteile von Cent ab', () => {
     expect(() => formatPrice(2.5)).toThrow();
+  });
+});
+
+describe('parsePrice', () => {
+  it.each([
+    ['2', 200],
+    ['2,5', 250],
+    ['2,50', 250],
+    ['2.50', 250],
+    ['2,50 €', 250],
+    [' 0,05 ', 5],
+    ['12', 1200],
+  ])('liest "%s" als %i Cent', (input, cents) => {
+    expect(parsePrice(input)).toBe(cents);
+  });
+
+  it.each(['', 'abc', '2,505', '-1', '2,', ',5'])('lehnt "%s" ab', (input) => {
+    expect(parsePrice(input)).toBeNull();
+  });
+
+  it('wandelt Cent in Eingabetext um', () => {
+    expect(priceToInput(250)).toBe('2,50');
   });
 });
