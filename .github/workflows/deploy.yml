@@ -25,6 +25,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .node-version
+          # Automatisches Caching aus: setup-node würde dafür das vorinstallierte yarn 1.x
+          # aufrufen, bevor Corepack yarn 4 bereitstellt, und daran scheitern.
+          package-manager-cache: false
 
       # Corepack ist ab Node 25 nicht mehr enthalten und wird hier nachinstalliert.
       - name: Yarn über Corepack aktivieren
