@@ -7,7 +7,11 @@ export type DialogState =
   | { kind: 'category-form'; parentId?: string; editId?: string }
   | { kind: 'item-form'; parentId?: string; editId?: string }
   | { kind: 'move'; id: string }
-  | { kind: 'delete'; id: string };
+  | { kind: 'delete'; id: string }
+  | { kind: 'app-menu' }
+  | { kind: 'shortages' }
+  | { kind: 'backup-export' }
+  | { kind: 'backup-import' };
 
 const EXPANDED_KEY = 'kerzen-inventar:expanded';
 const SHOW_DISCONTINUED_KEY = 'kerzen-inventar:showDiscontinued';

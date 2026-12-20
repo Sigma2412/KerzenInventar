@@ -47,8 +47,13 @@ export interface Item extends BaseNode {
 export type InventoryNode = PriceCategory | Category | Item;
 export type ContainerNode = PriceCategory | Category;
 
+export const SCHEMA_VERSION = 1;
+
+/** Dateiformat für Backup und (ab Etappe 4) die Sync-Datei */
 export interface InventoryFile {
-  schemaVersion: 1;
+  schemaVersion: typeof SCHEMA_VERSION;
+  /** Zeitpunkt des Exports (ISO) */
+  exportedAt?: string;
   nodes: InventoryNode[];
 }
 

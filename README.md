@@ -9,8 +9,9 @@ Private Inventar-App als **Progressive Web App (PWA)** für Android und iOS.
 
 Details zu Architektur und Planung: [PLAN.md](PLAN.md)
 
-> **Stand:** Etappe 2 (lokales Inventar). Das Inventar lässt sich vollständig bearbeiten und
-> wird auf dem Gerät gespeichert. Synchronisation zwischen Geräten folgt in Etappe 4.
+> **Stand:** Etappe 3 (Backup und Fehlliste). Das Inventar lässt sich vollständig bearbeiten,
+> wird auf dem Gerät gespeichert und kann als Backup-Datei gesichert und übertragen werden.
+> Automatische Synchronisation zwischen Geräten folgt in Etappe 4.
 
 ---
 
@@ -67,7 +68,21 @@ Das Inventar ist ein Baum:
 Kategorien zeigen die Summe aller enthaltenen Items. Dabei zählt pro Item höchstens das Soll,
 damit ein Überbestand bei einem Item keine Lücke bei einem anderen verdeckt.
 
-Die Daten liegen bis Etappe 4 nur auf dem jeweiligen Gerät (im Browser-Speicher).
+### Menü (⋮ oben rechts)
+
+- **Fehlliste exportieren:** ermittelt alle Items im Sortiment, bei denen Haben kleiner als Soll
+  ist, gruppiert nach Preis und Kategorie. Möglich sind *Als Text teilen* (z. B. per Messenger,
+  nur auf Geräten mit Teilen-Funktion), *Text kopieren*, *CSV teilen* und *CSV herunterladen*
+  (öffnet sich in Excel oder Google Tabellen).
+- **Backup exportieren:** speichert das gesamte Inventar als JSON-Datei
+  (`kerzen-inventar-backup-JJJJ-MM-TT.json`). Auf dem Handy über *Teilen* direkt in Google Drive
+  oder „Dateien“ ablegen.
+- **Backup importieren:** stellt das Inventar aus einer Backup-Datei wieder her. Vorher werden
+  Inhalt und Datum des Backups mit dem aktuellen Stand verglichen. **Der aktuelle Stand auf dem
+  Gerät wird dabei vollständig ersetzt.**
+
+Die Daten liegen bis Etappe 4 nur auf dem jeweiligen Gerät (im Browser-Speicher). Bis dahin lässt
+sich das Inventar über Backup-Export und -Import von einem Gerät auf ein anderes übertragen.
 
 Die Einrichtung der Synchronisation über Google Drive wird mit Etappe 4 beschrieben.
 

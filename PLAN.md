@@ -124,7 +124,8 @@ Sync wird ausgelöst beim Start der App, wenn das Gerät wieder online ist, und 
 - **Der Preis eines Items wird aus seiner Preis-Kategorie abgeleitet** (nicht separat gespeichert).
   Verschieben in einen anderen Preis-Zweig ändert damit automatisch den Preis; ändert man den
   Preis einer Preis-Kategorie, gilt er für alle Items darin.
-- Der Preis wird zur Übersicht an **jedem** Knoten angezeigt.
+- Der Preis steht an den Preis-Kategorien und zur Übersicht an jedem **Item**
+  (nicht zusätzlich an Unterkategorien).
 - Jeder Preis existiert nur einmal als Preis-Kategorie.
 - Sortierung (v1): Preise aufsteigend; innerhalb einer Kategorie erst Unterkategorien, dann Items,
   jeweils alphabetisch.
@@ -152,9 +153,12 @@ Sync wird ausgelöst beim Start der App, wenn das Gerät wieder online ist, und 
   anderen verdeckt.
 - **Ausgelistete Items** sind ausgeblendet; ein Schalter blendet sie ausgegraut ein. Sie
   zählen nicht in die Summen.
-- **Fehlliste exportieren** (Knopf): erzeugt eine Liste aller Items im Sortiment mit
-  Haben < Soll, gruppiert nach Preis und Kategorie, mit fehlender Menge. Ausgabe als Text
-  über das Teilen-Menü des Handys (z. B. Messenger, Notizen) und als CSV-Download.
+- **Fehlliste exportieren** (Menü ⋮ in der Kopfzeile): erzeugt eine Liste aller Items im
+  Sortiment mit Haben < Soll, gruppiert nach Preis und Kategorie, mit fehlender Menge. Ausgabe als
+  Text (teilen oder kopieren) und als CSV (Semikolon, UTF-8 mit BOM für Excel; teilen oder
+  herunterladen). Die Liste wird nicht in der App angezeigt, nur die Anzahl.
+- **Backup:** Export des kompletten Stands (inkl. Grabsteine) im Format `InventoryFile`; Import
+  prüft die Datei vollständig und ersetzt nach Bestätigung den lokalen Stand.
 - **Vorgemerkt für später:** Feld „Herzustellen“ (für Bestellungen), Suche/Filter, Notizen,
   Sortierung.
 

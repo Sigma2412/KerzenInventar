@@ -14,7 +14,10 @@
 
 <header class="app-header">
   <h1>KerzenInventar</h1>
-  <OnlineStatus />
+  <div class="header-actions">
+    <OnlineStatus />
+    <button class="menu-button" aria-label="Menü" onclick={() => ui.open({ kind: 'app-menu' })}>⋮</button>
+  </div>
 </header>
 
 <main class="app-main">
@@ -63,6 +66,28 @@
     padding: calc(env(safe-area-inset-top) + 0.75rem) 1rem 0.75rem;
     background: var(--color-primary);
     color: var(--color-on-primary);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .menu-button {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-right: -0.5rem;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 1.4rem;
+    cursor: pointer;
+  }
+
+  .menu-button:hover {
+    background: rgb(255 255 255 / 0.12);
   }
 
   h1 {

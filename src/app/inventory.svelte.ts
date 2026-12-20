@@ -1,6 +1,11 @@
 import type { InventoryNode } from '../domain/model';
 import { buildIndex, computeSummaries } from '../domain/tree';
-import { loadNodes, requestPersistentStorage, saveNodes } from '../data/repository';
+import {
+  loadNodes,
+  replaceNodes,
+  requestPersistentStorage,
+  saveNodes,
+} from '../data/repository';
 
 /**
  * Zentraler Zustand des Inventars.
@@ -37,6 +42,12 @@ class InventoryStore {
     } catch (e) {
       this.errorMessage = `Änderung konnte nicht gespeichert werden: ${String(e)}`;
     }
+  }
+
+  /** Ersetzt den kompletten Stand (Backup-Import). Wirft bei Speicherfehlern, damit der Dialog sie anzeigt. */
+  async replaceAll(nodes: readonly InventoryNode[]): Promise<void> {
+    await replaceNodes(nodes);
+    this.nodes = [...nodes];
   }
 }
 

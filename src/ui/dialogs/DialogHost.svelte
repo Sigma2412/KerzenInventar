@@ -1,6 +1,10 @@
 <script lang="ts">
   import { ui } from '../../app/ui.svelte';
   import ActionsDialog from './ActionsDialog.svelte';
+  import AppMenuDialog from './AppMenuDialog.svelte';
+  import BackupExportDialog from './BackupExportDialog.svelte';
+  import BackupImportDialog from './BackupImportDialog.svelte';
+  import ShortageDialog from './ShortageDialog.svelte';
   import CategoryForm from './CategoryForm.svelte';
   import DeleteDialog from './DeleteDialog.svelte';
   import ItemForm from './ItemForm.svelte';
@@ -24,6 +28,14 @@
       <MoveDialog id={d.id} />
     {:else if d.kind === 'delete'}
       <DeleteDialog id={d.id} />
+    {:else if d.kind === 'app-menu'}
+      <AppMenuDialog />
+    {:else if d.kind === 'shortages'}
+      <ShortageDialog />
+    {:else if d.kind === 'backup-export'}
+      <BackupExportDialog />
+    {:else if d.kind === 'backup-import'}
+      <BackupImportDialog />
     {/if}
   {/key}
 {/if}
