@@ -16,8 +16,15 @@
     missing: 'Fehlmenge',
   };
 
+  let searchInput: HTMLInputElement;
   let text = $state(view.query);
   let showOptions = $state(view.stock !== 'all');
+
+  function clearSearch() {
+    text = '';
+    view.setQuery('');
+    searchInput.focus();
+  }
 
   // Erst nach einer kurzen Tipp-Pause suchen, damit die Eingabe flüssig bleibt
   $effect(() => {
@@ -35,16 +42,22 @@
 
 <div class="toolbar">
   <div class="line">
-    <input
-      class="search"
-      type="search"
-      placeholder="Suchen"
-      aria-label="Suchen"
-      autocomplete="off"
-      enterkeyhint="search"
-      bind:value={text}
-      onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-    />
+    <div class="search-box">
+      <input
+        class="search"
+        type="search"
+        placeholder="Suchen"
+        aria-label="Suchen"
+        autocomplete="off"
+        enterkeyhint="search"
+        bind:this={searchInput}
+        bind:value={text}
+        onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      />
+      {#if text}
+        <button class="clear" aria-label="Suche leeren" onclick={clearSearch}>✕</button>
+      {/if}
+    </div>
     <button
       class={['btn small', { on: view.stock !== 'all' || ui.sort !== 'name' }]}
       aria-expanded={showOptions}
@@ -116,11 +129,34 @@
     gap: 0.5rem;
   }
 
-  .search {
+  .search-box {
+    position: relative;
     flex: 1;
     min-width: 0;
+  }
+
+  .clear {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 2.5rem;
+    height: 100%;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  /* Manche Browser zeigen ein eigenes X, andere keines: überall nur unseres */
+  .search::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .search {
+    width: 100%;
     min-height: 2.5rem;
-    padding: 0.3rem 0.75rem;
+    padding: 0.3rem 2.5rem 0.3rem 0.75rem;
     border: 1px solid var(--color-border);
     border-radius: 10px;
     background: #fff;
