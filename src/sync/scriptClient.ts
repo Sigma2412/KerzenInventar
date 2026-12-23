@@ -20,6 +20,12 @@ export interface SyncClient {
   push(baseRevision: string, nodes: readonly InventoryNode[]): Promise<PushResult>;
 }
 
+export interface ImageClient {
+  uploadImage(id: string, data: ArrayBuffer): Promise<void>;
+  /** null, wenn das Bild (noch) nicht in Drive liegt */
+  getImage(id: string): Promise<ArrayBuffer | null>;
+}
+
 /** Fehler mit verständlicher Meldung für die Oberfläche */
 export class SyncError extends Error {}
 
@@ -50,9 +56,28 @@ const MESSAGES: Record<string, string> = {
   busy: 'Gerade synchronisiert ein anderes Gerät. Bitte gleich noch einmal versuchen.',
   'invalid-data': 'App und Script passen nicht zusammen. Bitte den Script-Code aktualisieren.',
   'unknown-action': 'App und Script passen nicht zusammen. Bitte den Script-Code aktualisieren.',
+  'images-not-configured':
+    'Im Script fehlt der Zugriff für Bilder. Bitte appsscript.json wie in der Anleitung eintragen.',
 };
 
-export function createScriptClient(settings: SyncSettings, fetchFn: typeof fetch = fetch): SyncClient {
+function toBase64(data: ArrayBuffer): string {
+  const bytes = new Uint8Array(data);
+  let binary = '';
+  // in Stücken, weil die Zahl der Funktionsargumente begrenzt ist
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function fromBase64(text: string): ArrayBuffer {
+  return Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer;
+}
+
+export function createScriptClient(
+  settings: SyncSettings,
+  fetchFn: typeof fetch = fetch,
+): SyncClient & ImageClient {
   async function call(body: object): Promise<Record<string, unknown>> {
     let text: string;
     try {
@@ -103,6 +128,15 @@ export function createScriptClient(settings: SyncSettings, fetchFn: typeof fetch
       if (response.ok === true) return { ok: true };
       if (response.error === 'outdated') return { ok: false, current: readState(response) };
       return fail(response);
+    },
+    async uploadImage(id, data) {
+      const response = await call({ action: 'uploadImage', id, data: toBase64(data) });
+      if (response.ok !== true) fail(response);
+    },
+    async getImage(id) {
+      const response = await call({ action: 'getImage', id });
+      if (response.ok === true) return fromBase64(String(response.data));
+      return response.error === 'image-not-found' ? null : fail(response);
     },
   };
 }

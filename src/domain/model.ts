@@ -33,7 +33,10 @@ export interface Item extends BaseNode {
   parentId: string;
   name: string;
   size?: Size;
-  /** Drive-Datei-ID des Bildes (ab Etappe 5) */
+  /**
+   * Kennung des Fotos (UUID, von der App vergeben). In Drive heißt die Datei „<Kennung>.jpg“.
+   * Ein neues Foto bekommt immer eine neue Kennung, der Inhalt ändert sich also nie.
+   */
   imageFileId?: string;
   /** Soll, ganzzahlig ≥ 0 */
   target: number;
@@ -61,6 +64,7 @@ export interface InventoryFile {
 export interface ItemData {
   name: string;
   size?: Size;
+  imageFileId?: string;
   target: number;
   actual: number;
   discontinued: boolean;

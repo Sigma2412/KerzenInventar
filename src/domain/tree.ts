@@ -255,6 +255,7 @@ function cleanItemData(data: ItemData): ItemData {
     discontinued: data.discontinued,
   };
   if (data.size) result.size = data.size;
+  if (data.imageFileId) result.imageFileId = data.imageFileId;
   return result;
 }
 
@@ -320,7 +321,7 @@ export function renameCategory(
 export function updateItem(index: TreeIndex, id: string, data: ItemData, now = timestamp()): Item {
   const node = getNode(index, id);
   if (node.type !== 'item') throw new DomainError('Kein Item.');
-  const { size: _oldSize, ...rest } = node;
+  const { size: _oldSize, imageFileId: _oldImage, ...rest } = node;
   return { ...rest, ...cleanItemData(data), updatedAt: now };
 }
 

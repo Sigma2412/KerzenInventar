@@ -1,5 +1,6 @@
 <script lang="ts">
   import TreeNode from './TreeNode.svelte';
+  import ItemImage from '../common/ItemImage.svelte';
   import StockBadge from '../common/StockBadge.svelte';
   import { inventory } from '../../app/inventory.svelte';
   import { ui } from '../../app/ui.svelte';
@@ -33,7 +34,11 @@
   {#if node.type === 'item'}
     <div class={['row', 'item', { discontinued: node.discontinued }]} style:--depth={depth}>
       <button class="main" onclick={() => ui.open({ kind: 'item-form', editId: node.id })}>
-        <span class="bullet" aria-hidden="true">•</span>
+        {#if node.imageFileId}
+          <ItemImage id={node.imageFileId} size="thumb" />
+        {:else}
+          <span class="bullet" aria-hidden="true">•</span>
+        {/if}
         <span class="text">
           <span class="name">{node.name}</span>
           {#if itemMeta}<span class="meta">{itemMeta}</span>{/if}

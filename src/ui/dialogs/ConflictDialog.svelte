@@ -1,5 +1,6 @@
 <script lang="ts">
   import { SvelteMap } from 'svelte/reactivity';
+  import ItemImage from '../common/ItemImage.svelte';
   import Modal from '../common/Modal.svelte';
   import { inventory } from '../../app/inventory.svelte';
   import { sync } from '../../app/sync.svelte';
@@ -30,7 +31,7 @@
     parentId: 'Ort',
     name: 'Name',
     size: 'Größe',
-    imageFileId: 'Bild',
+    imageFileId: 'Foto',
     target: 'Soll',
     actual: 'Haben',
     discontinued: 'Sortiment',
@@ -93,6 +94,13 @@
     }
   }
 
+  /** Bei einem Konflikt um das Foto werden die Bilder selbst gezeigt */
+  function imageOf(c: Conflict, side: Side): string | undefined {
+    if (c.kind !== 'field' || c.field !== 'imageFileId') return undefined;
+    const node = c[side];
+    return node.type === 'item' ? node.imageFileId : undefined;
+  }
+
   function changedAt(c: Conflict, side: Side): string {
     if (c.kind !== 'field' && c.kind !== 'delete') return '';
     const date = new Date(c[side].updatedAt);
@@ -142,7 +150,11 @@
                   />
                   <span>
                     <small>{side === 'local' ? 'Meine Version' : 'Andere Version'}</small>
-                    <strong>{option(c, side)}</strong>
+                    {#if imageOf(c, side)}
+                      <ItemImage id={imageOf(c, side)!} size="full" alt="Foto" />
+                    {:else}
+                      <strong>{option(c, side)}</strong>
+                    {/if}
                     <small>{changedAt(c, side)}</small>
                   </span>
                 </label>

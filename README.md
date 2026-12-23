@@ -9,9 +9,9 @@ Private Inventar-App als **Progressive Web App (PWA)** für Android und iOS.
 
 Details zu Architektur und Planung: [PLAN.md](PLAN.md)
 
-> **Stand:** Etappe 4 (Synchronisation). Das Inventar lässt sich vollständig bearbeiten,
+> **Stand:** Etappe 5 (Fotos). Das Inventar lässt sich vollständig bearbeiten,
 > wird auf dem Gerät gespeichert und kann als Backup-Datei gesichert und übertragen werden.
-> Über ein Google Sheet gleichen sich mehrere Geräte automatisch ab. Bilder folgen in Etappe 5.
+> Über ein Google Sheet gleichen sich mehrere Geräte automatisch ab.
 
 ---
 
@@ -67,6 +67,18 @@ Das Inventar ist ein Baum:
 
 Kategorien zeigen die Summe aller enthaltenen Items. Dabei zählt pro Item höchstens das Soll,
 damit ein Überbestand bei einem Item keine Lücke bei einem anderen verdeckt.
+
+### Fotos
+
+Im Formular eines Items lässt sich ein Foto *aufnehmen* oder aus der Galerie *auswählen*. Die App
+verkleinert es (längste Seite höchstens 1280 Pixel) und entfernt dabei Zusatzdaten wie den
+Aufnahmeort. Das funktioniert auch offline: Das Foto bleibt auf dem Gerät und wird beim nächsten
+Abgleich hochgeladen. Umgekehrt lädt die App alle Fotos auf jedes Gerät, damit sie ohne Internet
+sichtbar sind. „…“ in der Liste bedeutet, dass ein Foto noch nicht angekommen ist.
+
+Ersetzte und entfernte Fotos bleiben im Ordner `KerzenInventar_Bilder` in Google Drive liegen.
+Backup-Dateien enthalten keine Fotos, nur den Verweis darauf. Ohne Synchronisation gibt es Fotos
+also nur auf dem jeweiligen Gerät.
 
 ### Menü (⋮ oben rechts)
 
@@ -207,7 +219,7 @@ Hinweise:
 
 ```
 ├─ .github/workflows/deploy.yml   Build + Veröffentlichung auf GitHub Pages
-├─ apps-script/Code.gs            Script für das Google Sheet
+├─ apps-script/                   Script für das Google Sheet und seine Berechtigungen
 ├─ docs/                          Anleitung zur Einrichtung der Synchronisation
 ├─ public/icon.svg                App-Icon (daraus werden beim Build alle PNG-Icons erzeugt)
 ├─ src/

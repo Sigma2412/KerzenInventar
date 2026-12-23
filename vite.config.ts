@@ -10,6 +10,10 @@ const base = process.env.BASE_PATH ?? '/';
 
 export default defineConfig({
   base,
+  server: {
+    // Visual Studio sperrt Dateien in .vs, das Überwachen führt dort zu EBUSY-Meldungen
+    watch: { ignored: ['**/.vs/**'] },
+  },
   plugins: [
     svelte(),
     VitePWA({

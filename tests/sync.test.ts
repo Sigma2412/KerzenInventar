@@ -149,7 +149,7 @@ describe('Zugang', () => {
     const secret = script.getSecret();
     script.einrichten();
     expect(script.getSecret()).toBe(secret);
-    expect(script.log.at(-1)).toContain(secret);
+    expect(script.log.filter((line) => line.includes(secret))).toHaveLength(2);
   });
 
   it('erklärt eine Antwort, die kein JSON ist (z. B. Google-Anmeldeseite)', async () => {

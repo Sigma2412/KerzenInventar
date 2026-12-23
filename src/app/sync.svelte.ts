@@ -8,6 +8,7 @@ import {
 } from '../data/repository';
 import { createScriptClient, normalizeScriptUrl, type SyncSettings } from '../sync/scriptClient';
 import { synchronize } from '../sync/syncService';
+import { images } from './images.svelte';
 import { inventory } from './inventory.svelte';
 import { onlineState } from './online.svelte';
 
@@ -35,8 +36,8 @@ class SyncState {
     if (this.running) return 'running';
     if (this.open) return 'conflicts';
     if (!onlineState.online) return 'offline';
-    if (this.error) return 'error';
-    return inventory.hasChanges ? 'pending' : 'synced';
+    if (this.error || images.error) return 'error';
+    return inventory.hasChanges || images.waiting.length > 0 ? 'pending' : 'synced';
   });
 
   /** Durchläufe laufen immer nacheinander */
@@ -45,6 +46,8 @@ class SyncState {
   async load(): Promise<void> {
     if (inventory.status !== 'ready') return;
     [this.settings, this.lastSync] = await Promise.all([loadSyncSettings(), loadLastSync()]);
+    await images.load();
+    if (this.settings) images.setClient(createScriptClient(this.settings));
     await this.run();
   }
 
@@ -52,9 +55,14 @@ class SyncState {
   async connect(urlInput: string, secretInput: string): Promise<void> {
     const url = normalizeScriptUrl(urlInput, import.meta.env.DEV);
     const settings: SyncSettings = { url, secret: secretInput.trim() };
-    await createScriptClient(settings).pull();
-    if (url !== this.settings?.url) await inventory.resetBase();
+    const client = createScriptClient(settings);
+    await client.pull();
+    if (url !== this.settings?.url) {
+      await inventory.resetBase();
+      await images.uploadAllAgain();
+    }
     await saveSyncSettings(settings);
+    images.setClient(client);
     this.settings = settings;
     this.error = null;
     this.open = null;
@@ -65,6 +73,7 @@ class SyncState {
   async disconnect(): Promise<void> {
     await Promise.all([saveSyncSettings(null), saveLastSync(null), inventory.resetBase()]);
     this.settings = null;
+    images.setClient(null);
     this.lastSync = null;
     this.error = null;
     this.open = null;
@@ -80,6 +89,8 @@ class SyncState {
     if (!settings || !navigator.onLine) return;
     this.running = true;
     try {
+      await images.upload();
+      if (this.settings !== settings) return;
       const snapshot = inventory.nodes;
       const result = await synchronize(
         createScriptClient(settings),
@@ -97,6 +108,7 @@ class SyncState {
       this.open = null;
       this.lastSync = new Date().toISOString();
       await saveLastSync(this.lastSync);
+      images.downloadMissing();
     } catch (e) {
       this.error = e instanceof Error ? e.message : String(e);
     } finally {

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createContext, runInContext } from 'node:vm';
 
 /** Führt das echte apps-script/Code.gs mit nachgebildeten Google-Diensten im Speicher aus. */
-export function createFakeAppsScript() {
+export function createFakeAppsScript({ withImages = true } = {}) {
   const cells: string[][] = [];
   const properties = new Map<string, string>();
   const log: string[] = [];
@@ -39,7 +39,40 @@ export function createFakeAppsScript() {
     getLastRow: () => cells.findLastIndex((row) => row?.some(Boolean)) + 1,
   };
 
+  /** nachgebildetes Google Drive */
+  const files = new Map<string, { name: string; parents?: string[]; trashed: boolean; bytes?: Buffer }>();
+  const drive = { failing: false };
+  const Drive = {
+    Files: {
+      create: (meta: { name: string; parents?: string[] }, blob: Buffer | null) => {
+        const id = `drive-${++ids}`;
+        files.set(id, { ...meta, trashed: false, ...(blob ? { bytes: blob } : {}) });
+        return { id };
+      },
+      get: (id: string) => {
+        if (drive.failing) throw new Error('Backend Error');
+        const file = files.get(id);
+        if (!file) throw new Error('File not found');
+        return { id, trashed: file.trashed };
+      },
+      list: ({ q }: { q: string }) => {
+        const name = /^name = '([^']+)' (?:and mimeType = '[^']+' )?and trashed = false$/.exec(q)?.[1];
+        if (!name) throw new Error(`Unbekannte Abfrage: ${q}`);
+        return { files: [...files].filter(([, f]) => f.name === name && !f.trashed).map(([id]) => ({ id })) };
+      },
+      remove: (id: string) => void files.delete(id),
+    },
+  };
+
   const context = createContext({
+    ...(withImages ? { Drive } : {}),
+    ScriptApp: { getOAuthToken: () => 'token' },
+    UrlFetchApp: {
+      fetch: (url: string) => {
+        const file = files.get(/files\/([^?]+)\?alt=media$/.exec(url)?.[1] ?? '');
+        return { getResponseCode: () => (file ? 200 : 404), getContent: () => file?.bytes };
+      },
+    },
     SpreadsheetApp: {
       getActiveSpreadsheet: () => ({
         getSheetByName: () => (exists ? sheet : null),
@@ -54,7 +87,12 @@ export function createFakeAppsScript() {
       }),
     },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
-    Utilities: { getUuid: () => `uuid-${++ids}` },
+    Utilities: {
+      getUuid: () => `uuid-${++ids}`,
+      base64Encode: (data: string | Buffer) => Buffer.from(data as string).toString('base64'),
+      base64Decode: (text: string) => Buffer.from(text, 'base64'),
+      newBlob: (data: Buffer) => data,
+    },
     Logger: { log: (text: string) => log.push(text) },
     ContentService: {
       MimeType: { JSON: 'json' },
@@ -70,6 +108,9 @@ export function createFakeAppsScript() {
   return {
     cells,
     log,
+    files,
+    drive,
+    properties,
     einrichten: () => script.einrichten(),
     getSecret: () => properties.get('SECRET') ?? '',
     post: (contents: string) => script.doPost({ postData: { contents } }).text,

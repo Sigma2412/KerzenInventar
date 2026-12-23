@@ -2,14 +2,18 @@
  * KerzenInventar – Sync-Script
  *
  * Gehört in ein Google Sheet (Erweiterungen → Apps Script). Die App speichert das Inventar im
- * Tabellenblatt "Daten". Einrichtung: siehe docs/apps-script-setup.md
+ * Tabellenblatt "Daten" und Fotos als Dateien in einem eigenen Drive-Ordner.
+ * Einrichtung: siehe docs/apps-script-setup.md
  *
- * Die folgende Zeile beschränkt den Zugriff des Scripts auf dieses eine Google Sheet:
+ * Die Berechtigungen stehen in appsscript.json: nur dieses eine Google Sheet und nur
+ * Drive-Dateien, die das Script selbst angelegt hat.
  * @OnlyCurrentDoc
  */
 
 var SHEET_NAME = 'Daten';
 var SCHEMA_VERSION = 1;
+var IMAGE_FOLDER_NAME = 'KerzenInventar_Bilder';
+var MAX_IMAGE_LENGTH = 5000000; // Zeichen in Base64
 
 /**
  * Einmal von Hand ausführen: legt das Tabellenblatt an und erzeugt den Zugangsschlüssel.
@@ -24,6 +28,26 @@ function einrichten() {
   }
   getSheet_();
   Logger.log('Zugangsschlüssel für die App: ' + secret);
+  testImages_();
+}
+
+/** Prüft beim Einrichten, ob Bilder gespeichert und gelesen werden können. */
+function testImages_() {
+  if (!imagesConfigured_()) {
+    Logger.log('Bilder: noch nicht eingerichtet. Es fehlt der Inhalt von appsscript.json.');
+    return;
+  }
+  var id = Utilities.getUuid();
+  var data = Utilities.base64Encode('Test');
+  uploadImage_({ id: id, data: data });
+  var result = getImage_({ id: id });
+  Drive.Files.remove(findImage_(id));
+  if (result.data !== data) throw new Error('Bilder: Test fehlgeschlagen.');
+  Logger.log(
+    'Bilder: Test erfolgreich. Der Ordner darf in Google Drive verschoben werden: ' +
+      'https://drive.google.com/drive/folders/' +
+      getImageFolder_()
+  );
 }
 
 /** Zum Testen der Web-App-Adresse im Browser. Gibt keine Daten preis. */
@@ -48,6 +72,9 @@ function handle_(request) {
   if (!secret) return { ok: false, error: 'not-configured' };
   if (request.secret !== secret) return { ok: false, error: 'unauthorized' };
 
+  // Bilder ändern sich nach dem Hochladen nie, Lesen braucht daher keine Sperre
+  if (request.action === 'getImage') return getImage_(request);
+
   // Nur ein Gerät gleichzeitig
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { ok: false, error: 'busy' };
@@ -57,6 +84,8 @@ function handle_(request) {
         return success_(read_());
       case 'push':
         return push_(request);
+      case 'uploadImage':
+        return uploadImage_(request);
       default:
         return { ok: false, error: 'unknown-action' };
     }
@@ -138,4 +167,94 @@ function write_(revision, nodes) {
   var surplus = sheet.getLastRow() - rows.length;
   if (surplus > 0) sheet.getRange(rows.length + 1, 1, surplus, 2).clearContent();
   SpreadsheetApp.flush();
+}
+
+// ---------------------------------------------------------------------------
+// Bilder: je Foto eine Datei "<ID>.jpg". Die ID vergibt die App.
+// ---------------------------------------------------------------------------
+
+function imagesConfigured_() {
+  return typeof Drive !== 'undefined';
+}
+
+function isImageId_(id) {
+  return typeof id === 'string' && /^[0-9a-zA-Z-]{1,64}$/.test(id);
+}
+
+/** Drive-ID der Bilddatei oder null */
+function findImage_(id) {
+  var files = Drive.Files.list({
+    q: "name = '" + id + ".jpg' and trashed = false",
+    fields: 'files(id)',
+    pageSize: 1,
+  }).files;
+  return files && files.length > 0 ? files[0].id : null;
+}
+
+/**
+ * Ordner für die Bilder. Gesucht wird erst über die gemerkte ID (so darf er umbenannt und
+ * verschoben werden), dann über den Namen. Nur wenn es ihn nicht gibt, wird er angelegt.
+ */
+function getImageFolder_() {
+  var properties = PropertiesService.getScriptProperties();
+  var id = properties.getProperty('IMAGE_FOLDER_ID');
+  if (id) {
+    try {
+      if (!Drive.Files.get(id, { fields: 'id,trashed' }).trashed) return id;
+    } catch (error) {
+      // Nur bei endgültig gelöschtem Ordner weitermachen. Eine vorübergehende Störung darf
+      // nicht zu einem zweiten Ordner führen.
+      if (!/not found/i.test(String(error))) throw error;
+    }
+  }
+  var type = 'application/vnd.google-apps.folder';
+  var existing = Drive.Files.list({
+    q: "name = '" + IMAGE_FOLDER_NAME + "' and mimeType = '" + type + "' and trashed = false",
+    fields: 'files(id)',
+    pageSize: 1,
+  }).files;
+  var folder =
+    existing && existing.length > 0
+      ? existing[0]
+      : Drive.Files.create({ name: IMAGE_FOLDER_NAME, mimeType: type }, null, { fields: 'id' });
+  properties.setProperty('IMAGE_FOLDER_ID', folder.id);
+  return folder.id;
+}
+
+/** Speichert ein Bild. Wiederholtes Hochladen derselben ID ist unschädlich. */
+function uploadImage_(request) {
+  if (!imagesConfigured_()) return { ok: false, error: 'images-not-configured' };
+  if (
+    !isImageId_(request.id) ||
+    typeof request.data !== 'string' ||
+    request.data.length > MAX_IMAGE_LENGTH
+  ) {
+    return { ok: false, error: 'invalid-data' };
+  }
+  if (!findImage_(request.id)) {
+    var name = request.id + '.jpg';
+    var blob = Utilities.newBlob(Utilities.base64Decode(request.data), 'image/jpeg', name);
+    Drive.Files.create(
+      { name: name, mimeType: 'image/jpeg', parents: [getImageFolder_()] },
+      blob,
+      { fields: 'id' }
+    );
+  }
+  return { ok: true };
+}
+
+function getImage_(request) {
+  if (!imagesConfigured_()) return { ok: false, error: 'images-not-configured' };
+  if (!isImageId_(request.id)) return { ok: false, error: 'invalid-data' };
+  var fileId = findImage_(request.id);
+  if (!fileId) return { ok: false, error: 'image-not-found' };
+  // Der Drive-Dienst von Apps Script kann keine Inhalte herunterladen, daher der direkte Aufruf
+  var response = UrlFetchApp.fetch(
+    'https://www.googleapis.com/drive/v3/files/' + fileId + '?alt=media',
+    { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }
+  );
+  if (response.getResponseCode() !== 200) {
+    throw new Error('Bild konnte nicht gelesen werden (' + response.getResponseCode() + ')');
+  }
+  return { ok: true, data: Utilities.base64Encode(response.getContent()) };
 }

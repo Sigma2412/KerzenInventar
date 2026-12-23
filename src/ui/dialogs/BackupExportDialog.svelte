@@ -37,6 +37,7 @@
   <p>
     Das Backup enthält das gesamte Inventar: {counts.prices} Preis-Kategorien,
     {counts.categories} Unterkategorien und {counts.items} Items.
+    Fotos sind nicht enthalten, sie liegen bei eingerichteter Synchronisation in Google Drive.
   </p>
   <p class="form-info">
     Tipp: Speichere das Backup z. B. in Google Drive. Auf dem Handy geht das über „Teilen“.

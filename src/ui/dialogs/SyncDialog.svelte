@@ -1,5 +1,6 @@
 <script lang="ts">
   import Modal from '../common/Modal.svelte';
+  import { images } from '../../app/images.svelte';
   import { inventory } from '../../app/inventory.svelte';
   import { onlineState } from '../../app/online.svelte';
   import { sync } from '../../app/sync.svelte';
@@ -88,6 +89,12 @@
       </p>
       {#if !onlineState.online}
         <p class="form-info">Gerade offline. Sobald wieder Internet da ist, wird automatisch synchronisiert.</p>
+      {/if}
+      {#if images.waiting.length > 0}
+        <p class="form-info">Noch nicht übertragene Fotos: {images.waiting.length}</p>
+      {/if}
+      {#if images.error && images.error !== sync.error}
+        <p class="form-error" role="alert">Fotos: {images.error}</p>
       {/if}
       {#if sync.error}<p class="form-error" role="alert">{sync.error}</p>{/if}
       {#if sync.open}

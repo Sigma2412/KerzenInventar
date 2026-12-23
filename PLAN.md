@@ -1,6 +1,6 @@
 # KerzenInventar – Projektplan
 
-Stand: 2026-12-23 (Etappen 1–4 umgesetzt)
+Stand: 2026-12-23 (Etappen 1–5 umgesetzt)
 
 Private Inventar-App für zwei (oder mehr) Personen. Läuft als **Progressive Web App (PWA)**
 auf Android und iOS, funktioniert offline und synchronisiert über ein Google Sheet im
@@ -47,6 +47,9 @@ Drive gebraucht. Ein an ein Google Sheet **gebundenes** Script kommt mit dem Zug
 eine Dokument aus (`@OnlyCurrentDoc`). Deshalb liegen die Daten im Tabellenblatt `Daten`: Zeile 1
 enthält Revision und Anzahl, danach folgt je Zeile ein Knoten (ID und JSON).
 
+Für die Fotos kommt die Berechtigung `drive.file` dazu: Sie gilt nur für Dateien, die das Script
+selbst angelegt hat. Alle Berechtigungen stehen in `apps-script/appsscript.json`.
+
 ### Einrichtung (pro Haushalt, einmalig)
 
 Siehe `docs/apps-script-setup.md`: Google Sheet anlegen, Code einfügen, Funktion `einrichten`
@@ -65,6 +68,8 @@ Body ist JSON mit `secret` und `action`. Fehler: `{ ok: false, error }`.
 |---|---|---|
 | `pull` | – | `{ ok, revision, schemaVersion, nodes }` (leeres Sheet → `revision: ""`) |
 | `push` | `{ baseRevision, schemaVersion, nodes }` | `{ ok, revision }` oder `{ ok: false, error: "outdated", revision, nodes, … }` |
+| `uploadImage` | `{ id, data }` (JPEG als Base64) | `{ ok }` (mehrfaches Hochladen ist unschädlich) |
+| `getImage` | `{ id }` | `{ ok, data }` oder `{ ok: false, error: "image-not-found" }` |
 
 Die Revision ist eine zufällige Kennung, kein Zähler. So fällt es auch auf, wenn das Sheet über den
 Versionsverlauf zurückgesetzt wurde.
@@ -165,13 +170,16 @@ ist, 3 Sekunden nach einer Änderung und manuell per Knopf.
 
 - Aufnahme direkt mit der Handykamera (`<input type="file" accept="image/*" capture>`),
   alternativ Auswahl aus der Galerie.
-- Vor dem Hochladen wird das Bild im Browser verkleinert (max. ca. 1280 px, JPEG).
-- Upload über das Script in einen Drive-Ordner; am Item wird die Drive-Datei-ID gespeichert.
-- **Offen für Etappe 5:** Das Script darf bisher nur auf sein Google Sheet zugreifen. Für Bilder in
-  Drive braucht es eine zusätzliche Berechtigung (möglichst nur für selbst angelegte Dateien) und
-  zwei weitere Aktionen (`uploadImage`, `getImage`).
-- Bilder werden lokal in IndexedDB zwischengespeichert und sind danach offline sichtbar.
-- Offline aufgenommene Bilder werden vorgemerkt und beim nächsten Sync hochgeladen.
+- Das Foto wird im Browser verkleinert (max. 1280 px, JPEG), dazu entsteht ein Vorschaubild für die
+  Liste. Zusatzdaten wie der Aufnahmeort fallen dabei weg.
+- Die App vergibt jedem Foto eine Kennung (UUID) und speichert sie am Item. Ein neues Foto bekommt
+  immer eine neue Kennung. So funktioniert das Zuordnen auch offline, und Inhalte ändern sich nie.
+- Neue Fotos werden lokal in IndexedDB abgelegt, vorgemerkt und beim nächsten Sync **vor** dem
+  Inventar hochgeladen. Fehler bei Fotos halten den Abgleich des Inventars nicht auf.
+- Nach jedem Sync lädt die App fehlende Fotos im Hintergrund, danach sind sie offline sichtbar.
+- Haben beide das Foto geändert, zeigt der Konfliktdialog beide Bilder.
+- Nicht mehr verwendete Fotos werden lokal nach 30 Tagen gelöscht. In Drive bleiben sie liegen.
+- Backups enthalten keine Fotos, nur die Kennungen.
 
 ---
 
@@ -225,7 +233,7 @@ interface Item extends BaseNode {
   parentId: string;
   name: string;
   size?: Size;
-  imageFileId?: string;    // Drive-Datei-ID
+  imageFileId?: string;    // Kennung des Fotos (UUID); Datei in Drive: <Kennung>.jpg
   target: number;          // Soll, ganzzahlig ≥ 0
   actual: number;          // Haben, ganzzahlig ≥ 0
   discontinued: boolean;   // aus dem Sortiment genommen
@@ -261,7 +269,8 @@ KerzenInventar/
 ├─ docs/
 │  └─ apps-script-setup.md    # Schritt-für-Schritt-Anleitung Drive + Script
 ├─ apps-script/
-│  └─ Code.gs                 # Script für Google Apps Script (ohne Schlüssel)
+│  ├─ Code.gs                 # Script für Google Apps Script (ohne Schlüssel)
+│  └─ appsscript.json         # Berechtigungen des Scripts
 ├─ .github/workflows/
 │  └─ deploy.yml              # Build + Deployment auf GitHub Pages
 ├─ public/
@@ -281,6 +290,7 @@ KerzenInventar/
 │  │  └─ shortageList.ts      # Fehlliste
 │  ├─ data/
 │  │  ├─ db.ts                # IndexedDB
+│  │  ├─ imageRepository.ts   # Fotos
 │  │  └─ repository.ts
 │  └─ sync/
 │     ├─ scriptClient.ts      # Aufrufe der Apps-Script-Web-App

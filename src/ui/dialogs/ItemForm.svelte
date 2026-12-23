@@ -2,6 +2,8 @@
   import { untrack } from 'svelte';
   import Modal from '../common/Modal.svelte';
   import CountInput from './CountInput.svelte';
+  import ImageInput, { type PreparedImage } from './ImageInput.svelte';
+  import { images } from '../../app/images.svelte';
   import { inventory } from '../../app/inventory.svelte';
   import { ui } from '../../app/ui.svelte';
   import { SIZES, type Item, type ItemData, type Size } from '../../domain/model';
@@ -27,6 +29,9 @@
   let target = $state<number | null>(existing?.target ?? 0);
   let actual = $state<number | null>(existing?.actual ?? 0);
   let discontinued = $state(existing?.discontinued ?? false);
+  let imageId = $state(existing?.imageFileId);
+  let addedImage = $state.raw<PreparedImage | null>(null);
+  let busy = $state(false);
   let error = $state<string | null>(null);
 
   /**
@@ -41,10 +46,13 @@
     if (data.actual === opened.actual) data.actual = latest.actual;
     if (data.discontinued === opened.discontinued) data.discontinued = latest.discontinued;
     if (data.size === opened.size) data.size = latest.size;
+    if (data.imageFileId === opened.imageFileId) data.imageFileId = latest.imageFileId;
   }
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
+    if (busy) return;
+    busy = true;
     const data: ItemData = {
       name,
       target: target ?? Number.NaN,
@@ -53,6 +61,11 @@
     };
     if (size) data.size = size;
     try {
+      if (addedImage) {
+        imageId = await images.add(addedImage);
+        addedImage = null; // bei einem erneuten Speichern nicht noch einmal ablegen
+      }
+      data.imageFileId = imageId;
       if (existing) {
         keepSyncedChanges(data, existing);
         await inventory.commit([updateItem(inventory.index, existing.id, data)]);
@@ -64,6 +77,8 @@
       ui.close();
     } catch (e) {
       error = errorMessage(e);
+    } finally {
+      busy = false;
     }
   }
 </script>
@@ -96,6 +111,8 @@
       <CountInput label="Haben" bind:value={actual} />
     </div>
 
+    <ImageInput bind:imageId bind:added={addedImage} bind:busy />
+
     <label class="checkbox">
       <input type="checkbox" bind:checked={discontinued} />
       Aus dem Sortiment genommen
@@ -105,7 +122,7 @@
 
     <div class="form-actions">
       <button type="button" class="btn" onclick={() => ui.close()}>Abbrechen</button>
-      <button type="submit" class="btn btn-primary">Speichern</button>
+      <button type="submit" class="btn btn-primary" disabled={busy}>Speichern</button>
     </div>
   </form>
 </Modal>
