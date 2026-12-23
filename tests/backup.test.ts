@@ -69,8 +69,8 @@ describe('Backup', () => {
     expect(() => parseBackup(text)).toThrow(DomainError);
   });
 
-  it('ignoriert unbekannte Zusatzfelder', () => {
-    const file = parseBackup(withNode({ ...nodes[1], extra: 'egal' }));
-    expect(file.nodes[0]).toEqual(nodes[1]);
+  it('behält unbekannte Zusatzfelder', () => {
+    const node = { ...nodes[1], extra: 'neu' };
+    expect(parseBackup(withNode(node)).nodes[0]).toEqual(node);
   });
 });

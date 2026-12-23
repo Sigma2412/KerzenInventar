@@ -110,6 +110,8 @@ Jedes Gerät speichert neben seinem aktuellen Stand den **zuletzt synchronisiert
 
 - Entscheidungen gelten nur für die angezeigten Werte. Ändert sich eine Seite zwischenzeitlich,
   wird neu gefragt.
+- Felder, die eine App-Version nicht kennt (aus einer neueren Version), gibt sie beim Sync und im
+  Backup unverändert weiter. So löscht ein noch nicht aktualisiertes Gerät keine neuen Angaben.
 - Fehlen Einträge im Google Sheet ganz (z. B. versehentlich geleert), gelten sie nicht als gelöscht,
   sondern werden wieder hochgeladen.
 
@@ -166,6 +168,10 @@ ist, 3 Sekunden nach einer Änderung, alle 2 Minuten bei geöffneter App und man
   Filter nach Bestand. Treffer werden samt Kategorien und aufgeklappt gezeigt. Beides gilt nur auf
   dem Gerät und wird nicht gespeichert.
 - **Sortierung** der Items je Kategorie nach Name, Größe oder Fehlmenge, gespeichert je Gerät.
+- **Angaben zur Herstellung** (zweiter Tab am Item, alle optional): Gewicht, Kosten, Anzahl Formen,
+  Docht. Sie werden synchronisiert und feldweise zusammengeführt.
+- **Gewichtsspanne:** An Preis-Kategorien stehen kleinstes und größtes Gewicht aller Items im
+  Sortiment darunter, sofern mindestens eines eingetragen ist.
 - **Notizen:** freies Textfeld am Item, wird synchronisiert und feldweise zusammengeführt.
 - **Vorgemerkt für später:** Feld „Herzustellen“ (für Bestellungen).
 
@@ -243,6 +249,10 @@ interface Item extends BaseNode {
   size?: Size;
   imageFileId?: string;    // Kennung des Fotos (UUID); Datei in Drive: <Kennung>.jpg
   notes?: string;          // freier Text, höchstens 2000 Zeichen
+  weightGrams?: number;    // Gewicht in Gramm, > 0
+  costCents?: number;      // Kosten in Cent
+  moldCount?: number;      // Anzahl Formen, ganzzahlig ≥ 0
+  wick?: "15 mm" | "18 mm" | "21 mm" | "winzig";
   target: number;          // Soll, ganzzahlig ≥ 0
   actual: number;          // Haben, ganzzahlig ≥ 0
   discontinued: boolean;   // aus dem Sortiment genommen

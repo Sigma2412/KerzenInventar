@@ -8,6 +8,7 @@
   import type { InventoryNode } from '../../domain/model';
   import { getChildren, priceOf } from '../../domain/tree';
   import { formatPrice, nodeLabel } from '../../domain/format';
+  import { formatWeightRange, weightRange } from '../../domain/weight';
 
   let { node, depth }: { node: InventoryNode; depth: number } = $props();
 
@@ -17,6 +18,8 @@
   const summary = $derived(inventory.summaries.get(node.id) ?? { actual: 0, target: 0 });
   const children = $derived(view.children(node.id));
   const hiddenCount = $derived(getChildren(inventory.index, node.id).length - children.length);
+
+  const weights = $derived(node.type === 'price' ? weightRange(inventory.index, node.id) : undefined);
 
   const itemMeta = $derived.by(() => {
     if (node.type !== 'item') return '';
@@ -52,6 +55,7 @@
         <span class={['chevron', { open: expanded }]} aria-hidden="true">▸</span>
         <span class="text">
           <span class="name">{label}</span>
+          {#if weights}<span class="meta">{formatWeightRange(weights)}</span>{/if}
         </span>
       </button>
       <StockBadge actual={summary.actual} target={summary.target} />

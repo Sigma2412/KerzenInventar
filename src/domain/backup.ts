@@ -1,4 +1,14 @@
-import { SCHEMA_VERSION, SIZES, type InventoryFile, type InventoryNode, type Size } from './model';
+import {
+  SCHEMA_VERSION,
+  SIZES,
+  WICKS,
+  unknownFields,
+  type InventoryFile,
+  type InventoryNode,
+  type ProductionData,
+  type Size,
+  type Wick,
+} from './model';
 import { DomainError } from './tree';
 
 /** Erzeugt den Inhalt einer Backup-Datei (inkl. Grabsteine, damit der Sync später konsistent bleibt). */
@@ -45,9 +55,31 @@ function readCount(raw: Raw, key: string, index: number): number {
   return value;
 }
 
+function readProduction(raw: Raw, index: number): ProductionData {
+  const result: ProductionData = {};
+  if (raw.weightGrams !== undefined) {
+    if (typeof raw.weightGrams !== 'number' || !(raw.weightGrams > 0)) {
+      fail(index, '„weightGrams“ muss eine Zahl größer als 0 sein.');
+    }
+    result.weightGrams = raw.weightGrams;
+  }
+  if (raw.costCents !== undefined) result.costCents = readCount(raw, 'costCents', index);
+  if (raw.moldCount !== undefined) result.moldCount = readCount(raw, 'moldCount', index);
+  if (raw.wick !== undefined) {
+    if (!WICKS.includes(raw.wick as Wick)) fail(index, 'ungültiger Docht.');
+    result.wick = raw.wick as Wick;
+  }
+  return result;
+}
+
 function readNode(raw: unknown, index: number): InventoryNode {
   if (!isObject(raw)) fail(index, 'kein Objekt.');
+  const node = readKnownFields(raw, index);
+  const unknown = unknownFields({ ...raw, type: node.type }).map((key) => [key, raw[key]]);
+  return { ...Object.fromEntries(unknown), ...node };
+}
 
+function readKnownFields(raw: Raw, index: number): InventoryNode {
   const base = {
     id: readString(raw, 'id', index),
     sortIndex: typeof raw.sortIndex === 'number' ? raw.sortIndex : 0,
@@ -85,6 +117,7 @@ function readNode(raw: unknown, index: number): InventoryNode {
         discontinued: raw.discontinued,
         ...(raw.size !== undefined ? { size: raw.size as Size } : {}),
         ...(raw.imageFileId !== undefined ? { imageFileId: raw.imageFileId as string } : {}),
+        ...readProduction(raw, index),
         ...(raw.notes ? { notes: raw.notes as string } : {}),
       };
     }

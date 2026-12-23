@@ -6,7 +6,7 @@ import type {
   ItemData,
   PriceCategory,
 } from './model';
-import { MAX_NOTES_LENGTH, SIZES } from './model';
+import { MAX_NOTES_LENGTH, SIZES, WICKS } from './model';
 import { formatPrice } from './format';
 
 /** Fachlicher Fehler mit verständlicher Meldung für die Oberfläche */
@@ -248,6 +248,13 @@ function cleanItemData(data: ItemData): ItemData {
   if (data.size !== undefined && !SIZES.includes(data.size)) {
     throw new DomainError('Ungültige Größe.');
   }
+  const { weightGrams, costCents, moldCount, wick } = data;
+  if (weightGrams !== undefined && !(Number.isFinite(weightGrams) && weightGrams > 0)) {
+    throw new DomainError('Das Gewicht muss größer als 0 sein.');
+  }
+  if (costCents !== undefined) validateCount(costCents, 'Kosten (in Cent)');
+  if (moldCount !== undefined) validateCount(moldCount, 'Anzahl Formen');
+  if (wick !== undefined && !WICKS.includes(wick)) throw new DomainError('Ungültiger Docht.');
   const notes = data.notes?.trim();
   if (notes && notes.length > MAX_NOTES_LENGTH) {
     throw new DomainError(`Die Notiz darf höchstens ${MAX_NOTES_LENGTH} Zeichen lang sein.`);
@@ -259,6 +266,10 @@ function cleanItemData(data: ItemData): ItemData {
     discontinued: data.discontinued,
   };
   if (data.size) result.size = data.size;
+  if (weightGrams !== undefined) result.weightGrams = weightGrams;
+  if (costCents !== undefined) result.costCents = costCents;
+  if (moldCount !== undefined) result.moldCount = moldCount;
+  if (wick) result.wick = wick;
   if (notes) result.notes = notes;
   if (data.imageFileId) result.imageFileId = data.imageFileId;
   return result;
@@ -326,7 +337,17 @@ export function renameCategory(
 export function updateItem(index: TreeIndex, id: string, data: ItemData, now = timestamp()): Item {
   const node = getNode(index, id);
   if (node.type !== 'item') throw new DomainError('Kein Item.');
-  const { size: _oldSize, imageFileId: _oldImage, notes: _oldNotes, ...rest } = node;
+  // Optionale Felder, die in `data` fehlen, sollen entfernt werden und nicht stehen bleiben
+  const {
+    size: _size,
+    imageFileId: _image,
+    notes: _notes,
+    weightGrams: _weight,
+    costCents: _cost,
+    moldCount: _molds,
+    wick: _wick,
+    ...rest
+  } = node;
   return { ...rest, ...cleanItemData(data), updatedAt: now };
 }
 

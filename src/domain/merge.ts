@@ -1,4 +1,4 @@
-import type { InventoryNode } from './model';
+import { NODE_FIELDS, unknownFields, type InventoryNode } from './model';
 
 /**
  * Drei-Wege-Merge wie in Git: Basis (zuletzt synchronisierter Stand), lokaler Stand und
@@ -37,14 +37,18 @@ export interface MergeResult {
 
 type NodeMap = Map<string, InventoryNode>;
 
-const FIELDS: Record<InventoryNode['type'], readonly string[]> = {
-  price: ['priceCents', 'sortIndex'],
-  category: ['parentId', 'name', 'sortIndex'],
-  item: ['parentId', 'name', 'size', 'imageFileId', 'notes', 'target', 'actual', 'discontinued', 'sortIndex'],
-};
-
 function get(node: InventoryNode, field: string): unknown {
   return (node as unknown as Record<string, unknown>)[field];
+}
+
+/** Alle inhaltlichen Felder beider Versionen, auch solche aus neueren App-Versionen */
+function fieldsOf(a: InventoryNode, b: InventoryNode = a): string[] {
+  return [...new Set([...NODE_FIELDS[a.type], ...unknownFields(a), ...unknownFields(b)])];
+}
+
+/** Bekannte Felder sind einfache Werte; unbekannte könnten auch Listen oder Objekte sein */
+function sameValue(a: unknown, b: unknown): boolean {
+  return a === b || (typeof a === 'object' && JSON.stringify(a) === JSON.stringify(b));
 }
 
 function toMap(nodes: readonly InventoryNode[]): NodeMap {
@@ -58,7 +62,7 @@ function later(a: string, b: string): string {
 /** Gleicher Inhalt, ohne den Zeitstempel zu beachten */
 export function sameContent(a: InventoryNode, b: InventoryNode): boolean {
   if (a.type !== b.type || !!a.deleted !== !!b.deleted) return false;
-  return a.deleted === true || FIELDS[a.type].every((f) => get(a, f) === get(b, f));
+  return a.deleted === true || fieldsOf(a, b).every((f) => sameValue(get(a, f), get(b, f)));
 }
 
 /** true, wenn beide Stände inhaltlich gleich sind (Reihenfolge und Zeitstempel egal) */
@@ -88,7 +92,7 @@ function mergeNode(
     if (base?.deleted) return alive; // wiederhergestellt (z. B. durch Backup-Import)
     if (base && sameContent(base, alive)) return gone;
 
-    const key = `delete:${local.id}:${deletedBy}:${JSON.stringify(FIELDS[alive.type].map((f) => get(alive, f)))}`;
+    const key = `delete:${local.id}:${deletedBy}:${JSON.stringify(fieldsOf(alive).map((f) => get(alive, f)))}`;
     const choice = resolutions.get(key);
     if (!choice) conflicts.push({ kind: 'delete', key, id: local.id, deletedBy, local, remote });
     const result = choice === 'remote' ? remote : local;
@@ -98,13 +102,13 @@ function mergeNode(
   if (local.deleted) return { ...local, updatedAt };
 
   const merged: Record<string, unknown> = { ...local, updatedAt };
-  for (const field of FIELDS[local.type]) {
+  for (const field of fieldsOf(local, remote)) {
     const l = get(local, field);
     const r = get(remote, field);
-    if (l === r) continue;
+    if (sameValue(l, r)) continue;
     let value: unknown;
-    if (base && get(base, field) === l) value = r;
-    else if (base && get(base, field) === r) value = l;
+    if (base && sameValue(get(base, field), l)) value = r;
+    else if (base && sameValue(get(base, field), r)) value = l;
     else {
       const key = `field:${local.id}:${field}:${JSON.stringify([l ?? null, r ?? null])}`;
       const choice = resolutions.get(key);

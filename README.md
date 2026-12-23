@@ -76,12 +76,17 @@ Das Inventar ist ein Baum:
 
 - **Notiz:** Jedes Item hat ein freies Textfeld (höchstens 2000 Zeichen). Der Anfang steht mit 📝 in
   der Liste.
+- **Herstellung:** Der zweite Tab im Item-Formular nimmt Gewicht (in Gramm, höchstens eine
+  Nachkommastelle), Kosten, Anzahl der Formen und Docht (15 mm, 18 mm, 21 mm, winzig) auf. Alles ist
+  optional.
+- **Gewicht pro Preis:** Unter jedem Preis steht das kleinste und größte Gewicht der Items in diesem
+  Zweig, sobald mindestens eines eingetragen ist. Ausgelistete Items zählen nicht mit.
 
 **Suchen, filtern, sortieren**
 
 - **Suche:** durchsucht Name, Größe, Notiz, Kategorien und Preis. Mehrere Wörter müssen alle
   vorkommen, z. B. `vögel groß`. Groß-/Kleinschreibung und Umlautpunkte sind egal (`vogel` findet
-  *Vögel*).
+  *Vögel*). Das ✕ im Suchfeld leert die Suche.
 - **Filter → Bestand:** nur Items, bei denen etwas fehlt, nichts vorhanden ist oder die vollständig
   sind.
 - **Filter → Sortieren nach:** Name, Größe oder Fehlmenge (größte zuerst). Das gilt für die Items

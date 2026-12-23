@@ -7,7 +7,7 @@
   import { ui } from '../../app/ui.svelte';
   import type { InventoryNode } from '../../domain/model';
   import type { Conflict, Side } from '../../domain/merge';
-  import { formatPrice, nodeLabel } from '../../domain/format';
+  import { formatPrice, formatWeight, nodeLabel } from '../../domain/format';
 
   // Auch frühere Entscheidungen bleiben erhalten: Aus ihnen können Folgekonflikte entstehen.
   const choices = new SvelteMap<string, Side>();
@@ -33,6 +33,10 @@
     size: 'Größe',
     imageFileId: 'Foto',
     notes: 'Notiz',
+    weightGrams: 'Gewicht',
+    costCents: 'Kosten',
+    moldCount: 'Anzahl Formen',
+    wick: 'Docht',
     target: 'Soll',
     actual: 'Haben',
     discontinued: 'Sortiment',
@@ -54,7 +58,10 @@
     if (field === 'parentId') return pathOf(node.parentId, side);
     if (field === 'priceCents') return formatPrice(value as number);
     if (field === 'discontinued') return value ? 'ausgelistet' : 'im Sortiment';
-    return value === undefined ? '– keine –' : String(value);
+    if (value === undefined) return '– keine Angabe –';
+    if (field === 'costCents') return formatPrice(value as number);
+    if (field === 'weightGrams') return formatWeight(value as number);
+    return typeof value === 'object' ? JSON.stringify(value) : String(value);
   }
 
   function summary(node: InventoryNode, side: Side): string {
@@ -72,7 +79,7 @@
   function question(c: Conflict): string {
     switch (c.kind) {
       case 'field':
-        return FIELD_LABELS[c.field] ?? c.field;
+        return FIELD_LABELS[c.field] ?? `Angabe aus einer neueren App-Version (${c.field})`;
       case 'delete':
         return 'Auf einem Gerät gelöscht, auf dem anderen geändert';
       case 'orphan':

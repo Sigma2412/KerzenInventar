@@ -29,6 +29,26 @@ export function priceToInput(cents: number): string {
   return (cents / 100).toFixed(2).replace('.', ',');
 }
 
+const weightFormatter = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+
+/** Formatiert ein Gewicht, z. B. 1250.5 → "1.250,5 g" */
+export function formatWeight(grams: number): string {
+  return `${weightFormatter.format(grams)}\u00a0g`;
+}
+
+/** Liest ein Gewicht in Gramm wie "85" oder "12,5 g". Gibt null zurück, wenn es ungültig ist. */
+export function parseWeight(input: string): number | null {
+  const cleaned = input.trim().replace(/\s*g$/i, '').replace(',', '.');
+  if (!/^\d+(\.\d)?$/.test(cleaned)) return null;
+  const grams = Number(cleaned);
+  return grams > 0 ? grams : null;
+}
+
+/** Gewicht als Eingabetext, z. B. 12.5 → "12,5" */
+export function weightToInput(grams: number): string {
+  return String(grams).replace('.', ',');
+}
+
 /** Anzeigename eines Knotens */
 export function nodeLabel(node: InventoryNode): string {
   return node.type === 'price' ? formatPrice(node.priceCents) : node.name;

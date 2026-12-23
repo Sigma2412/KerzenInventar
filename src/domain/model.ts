@@ -1,6 +1,20 @@
 export const SIZES = ['Klein', 'Mittel', 'Groß', 'Riesig'] as const;
 export type Size = (typeof SIZES)[number];
 
+export const WICKS = ['15 mm', '18 mm', '21 mm', 'winzig'] as const;
+export type Wick = (typeof WICKS)[number];
+
+/** Angaben zur Herstellung eines Items, alle optional */
+export interface ProductionData {
+  /** Gewicht in Gramm, größer als 0 */
+  weightGrams?: number;
+  /** Kosten in Cent */
+  costCents?: number;
+  /** Anzahl vorhandener Formen, ganzzahlig ≥ 0 */
+  moldCount?: number;
+  wick?: Wick;
+}
+
 interface BaseNode {
   /** UUID, automatisch erzeugt */
   id: string;
@@ -28,7 +42,7 @@ export interface Category extends BaseNode {
   name: string;
 }
 
-export interface Item extends BaseNode {
+export interface Item extends BaseNode, ProductionData {
   type: 'item';
   parentId: string;
   name: string;
@@ -65,7 +79,7 @@ export interface InventoryFile {
 }
 
 /** Bearbeitbare Felder eines Items */
-export interface ItemData {
+export interface ItemData extends ProductionData {
   name: string;
   size?: Size;
   imageFileId?: string;
@@ -82,6 +96,38 @@ export function usedImageIds(nodes: readonly InventoryNode[]): Set<string> {
     if (n.type === 'item' && !n.deleted && n.imageFileId) ids.add(n.imageFileId);
   }
   return ids;
+}
+
+/** Inhaltliche Felder je Art; sie werden beim Sync einzeln zusammengeführt */
+export const NODE_FIELDS: Record<InventoryNode['type'], readonly string[]> = {
+  price: ['priceCents', 'sortIndex'],
+  category: ['parentId', 'name', 'sortIndex'],
+  item: [
+    'parentId',
+    'name',
+    'size',
+    'imageFileId',
+    'notes',
+    'target',
+    'actual',
+    'discontinued',
+    'weightGrams',
+    'costCents',
+    'moldCount',
+    'wick',
+    'sortIndex',
+  ],
+};
+
+const META_FIELDS = ['id', 'type', 'parentId', 'sortIndex', 'updatedAt', 'deleted'];
+
+/**
+ * Felder, die diese App-Version nicht kennt, weil sie aus einer neueren stammen. Sie werden
+ * unverändert weitergegeben, damit ein veraltetes Gerät beim Sync keine Daten löscht.
+ */
+export function unknownFields(node: { type: InventoryNode['type'] }): string[] {
+  const known = NODE_FIELDS[node.type];
+  return Object.keys(node).filter((key) => !known.includes(key) && !META_FIELDS.includes(key));
 }
 
 export function isContainer(node: InventoryNode): node is ContainerNode {
