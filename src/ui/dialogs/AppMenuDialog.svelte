@@ -2,6 +2,11 @@
   import Modal from '../common/Modal.svelte';
   import { ui, type DialogState } from '../../app/ui.svelte';
 
+  const version = new Date(__BUILD_TIME__).toLocaleString('de-DE', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+
   const entries: { label: string; icon: string; hint: string; dialog: DialogState }[] = [
     {
       label: 'Synchronisation',
@@ -44,6 +49,7 @@
       </li>
     {/each}
   </ul>
+  <p class="version">App-Version vom {version}</p>
 </Modal>
 
 <style>
@@ -79,6 +85,13 @@
   .text {
     display: flex;
     flex-direction: column;
+  }
+
+  .version {
+    margin: 1rem 0 0;
+    font-size: 0.8rem;
+    text-align: center;
+    color: var(--color-text-muted);
   }
 
   .hint {

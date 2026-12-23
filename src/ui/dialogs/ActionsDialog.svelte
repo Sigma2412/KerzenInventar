@@ -4,7 +4,7 @@
   import { ui, type DialogState } from '../../app/ui.svelte';
   import { nodeLabel } from '../../domain/format';
 
-  let { id }: { id: string } = $props();
+  let { id, addOnly = false }: { id: string; addOnly?: boolean } = $props();
 
   const node = $derived(inventory.index.byId.get(id));
 
@@ -15,20 +15,24 @@
     danger?: boolean;
   }
 
+  const addActions = $derived<Action[]>([
+    { label: 'Unterkategorie anlegen', icon: '📁', dialog: { kind: 'category-form', parentId: id } },
+    { label: 'Item anlegen', icon: '🕯️', dialog: { kind: 'item-form', parentId: id } },
+  ]);
+
   const actions = $derived.by((): Action[] => {
     if (!node) return [];
+    if (addOnly && node.type !== 'item') return addActions;
     switch (node.type) {
       case 'price':
         return [
-          { label: 'Unterkategorie anlegen', icon: '📁', dialog: { kind: 'category-form', parentId: id } },
-          { label: 'Item anlegen', icon: '🕯️', dialog: { kind: 'item-form', parentId: id } },
+          ...addActions,
           { label: 'Preis ändern', icon: '✏️', dialog: { kind: 'price-form', editId: id } },
           { label: 'Löschen', icon: '🗑️', dialog: { kind: 'delete', id }, danger: true },
         ];
       case 'category':
         return [
-          { label: 'Unterkategorie anlegen', icon: '📁', dialog: { kind: 'category-form', parentId: id } },
-          { label: 'Item anlegen', icon: '🕯️', dialog: { kind: 'item-form', parentId: id } },
+          ...addActions,
           { label: 'Umbenennen', icon: '✏️', dialog: { kind: 'category-form', editId: id } },
           { label: 'Verschieben', icon: '↪️', dialog: { kind: 'move', id } },
           { label: 'Löschen', icon: '🗑️', dialog: { kind: 'delete', id }, danger: true },

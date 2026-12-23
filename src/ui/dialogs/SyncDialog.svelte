@@ -48,7 +48,7 @@
   }
 </script>
 
-<Modal title="Synchronisation" onclose={() => ui.close()}>
+<Modal title="Synchronisation" dirty={(!sync.settings || editing) && (url !== '' || secret !== '')} onclose={() => ui.close()}>
   {#if !sync.settings || editing}
     <form class="form" onsubmit={connect}>
       <label class="field">

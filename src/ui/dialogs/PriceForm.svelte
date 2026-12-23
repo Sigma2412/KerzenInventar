@@ -37,7 +37,11 @@
   }
 </script>
 
-<Modal title={existing ? 'Preis ändern' : 'Neue Preis-Kategorie'} onclose={() => ui.close()}>
+<Modal
+  title={existing ? 'Preis ändern' : 'Neue Preis-Kategorie'}
+  dirty={value !== (existing ? priceToInput(existing.priceCents) : '')}
+  onclose={() => ui.close()}
+>
   <form class="form" onsubmit={submit}>
     <label class="field">
       <span>Preis in €</span>

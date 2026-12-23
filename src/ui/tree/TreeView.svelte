@@ -1,5 +1,6 @@
 <script lang="ts">
   import { inventory } from '../../app/inventory.svelte';
+  import { sync } from '../../app/sync.svelte';
   import { ui } from '../../app/ui.svelte';
   import { getChildren } from '../../domain/tree';
   import TreeNode from './TreeNode.svelte';
@@ -10,10 +11,14 @@
 {#if roots.length === 0}
   <section class="empty-state">
     <p>Noch keine Einträge.</p>
-    <p class="hint">Lege zuerst eine Preis-Kategorie an, z. B. „2,50 €“.</p>
+    <p class="hint">Lege zuerst eine Preis-Kategorie an, z. B. „2,50&nbsp;€“.</p>
     <button class="btn btn-primary" onclick={() => ui.open({ kind: 'price-form' })}>
       + Preis-Kategorie
     </button>
+    {#if !sync.settings}
+      <p class="hint connect">Gibt es schon ein gemeinsames Inventar auf einem anderen Gerät?</p>
+      <button class="btn" onclick={() => ui.open({ kind: 'sync' })}>Damit verbinden</button>
+    {/if}
   </section>
 {:else}
   <ul class="tree" role="tree" aria-label="Inventar">
@@ -42,6 +47,10 @@
 
   .empty-state p {
     margin: 0.25rem 0;
+  }
+
+  .connect {
+    margin-top: 2rem !important;
   }
 
   .hint {

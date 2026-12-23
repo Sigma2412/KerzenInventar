@@ -4,17 +4,33 @@
   let {
     title,
     onclose,
+    dirty = false,
     children,
-  }: { title: string; onclose: () => void; children: Snippet } = $props();
+  }: {
+    title: string;
+    onclose: () => void;
+    /** Es gibt ungespeicherte Eingaben: Ein Tipp daneben schließt den Dialog dann nicht. */
+    dirty?: boolean;
+    children: Snippet;
+  } = $props();
 
   let dialog: HTMLDialogElement;
 
   $effect(() => {
-    dialog.showModal();
-    return () => dialog.close();
+    const element = dialog;
+    // Der Browser kann den Dialog auch selbst schließen (Zurück-Geste unter Android)
+    const closedByBrowser = () => onclose();
+    element.showModal();
+    element.addEventListener('close', closedByBrowser);
+    return () => {
+      element.removeEventListener('close', closedByBrowser);
+      element.close();
+    };
   });
 
   function handleCancel(event: Event) {
+    // Auch eine abgebrochene Dateiauswahl im Dialog löst „cancel“ aus und darf ihn nicht schließen
+    if (event.target !== dialog) return;
     // Escape-Taste / Zurück-Geste
     event.preventDefault();
     onclose();
@@ -22,7 +38,7 @@
 
   function handleClick(event: MouseEvent) {
     // Klick auf den abgedunkelten Hintergrund schließt den Dialog
-    if (event.target === dialog) onclose();
+    if (event.target === dialog && !dirty) onclose();
   }
 </script>
 
@@ -90,5 +106,6 @@
     padding: 1rem;
     overflow-x: hidden;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 </style>

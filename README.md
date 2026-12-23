@@ -9,9 +9,10 @@ Private Inventar-App als **Progressive Web App (PWA)** für Android und iOS.
 
 Details zu Architektur und Planung: [PLAN.md](PLAN.md)
 
-> **Stand:** Etappe 5 (Fotos). Das Inventar lässt sich vollständig bearbeiten,
-> wird auf dem Gerät gespeichert und kann als Backup-Datei gesichert und übertragen werden.
-> Über ein Google Sheet gleichen sich mehrere Geräte automatisch ab.
+Inhalt: [App nutzen](#app-nutzen-ohne-entwicklungsumgebung) ·
+[Synchronisation einrichten](docs/apps-script-setup.md) ·
+[Hilfe bei Problemen](#hilfe-bei-problemen) · [Entwicklung](#entwicklung) ·
+[Veröffentlichen](#veröffentlichen-auf-github-pages) · [Datenschutz](#datenschutz)
 
 ---
 
@@ -25,9 +26,15 @@ Wer die App nur benutzen möchte, braucht nichts zu installieren außer einem ak
    - **iOS (Safari):** Teilen-Symbol → *Zum Home-Bildschirm*
      (unter iOS unbedingt über Safari und den Home-Bildschirm nutzen – nur so bleiben die
      Daten dauerhaft gespeichert)
-3. Die App einmal online öffnen. Danach startet sie auch ohne Internet.
+3. Die App einmal online über das neue Symbol öffnen. Danach startet sie auch ohne Internet.
+4. Mit anderen Geräten verbinden: *⋮ → Synchronisation*, Script-Adresse und Zugangsschlüssel
+   eintragen. Beides liefert die Person, die das Google Sheet
+   [eingerichtet](docs/apps-script-setup.md) hat. **Auf dem iPhone unbedingt in der installierten
+   App eintragen**, denn Safari und die installierte App haben getrennte Speicher.
 
-Gibt es eine neue Version, erscheint unten ein Hinweis mit dem Knopf *Aktualisieren*.
+Gibt es eine neue Version, erscheint unten ein Hinweis mit dem Knopf *Aktualisieren*. Welche Version
+ein Gerät hat, steht unten im Menü ⋮. Ob alles funktioniert, zeigt die
+[Checkliste für das Handy](docs/handy-checkliste.md).
 
 ### Bedienung
 
@@ -42,10 +49,13 @@ Das Inventar ist ein Baum:
 ```
 
 - **Preis-Kategorie anlegen:** Knopf *+ Preis*. Jeder Preis kommt nur einmal vor.
-- **Aufklappen / Zuklappen:** auf eine Kategorie tippen. *Alle einklappen* klappt alles zu.
+- **Aufklappen / Zuklappen:** auf eine Kategorie tippen. *Alle aufklappen* und
+  *Alle einklappen* gelten für den ganzen Baum.
 - **Aktionen:** das Menü **⋮** rechts an jedem Eintrag bietet je nach Art
   *Unterkategorie anlegen*, *Item anlegen*, *Bearbeiten/Umbenennen/Preis ändern*,
   *Verschieben* und *Löschen*.
+- **Leere Kategorie:** Ein Tipp auf *+ Eintrag hinzufügen* bietet direkt *Unterkategorie anlegen* und
+  *Item anlegen* an.
 - **Item bearbeiten:** auf das Item tippen (oder ⋮ → *Bearbeiten*).
 - **Preis eines Items:** wird automatisch von der Preis-Kategorie übernommen. Ändert sich der Preis,
   das Item einfach in den passenden Preis-Zweig verschieben.
@@ -100,7 +110,7 @@ also nur auf dem jeweiligen Gerät.
 Einrichtung Schritt für Schritt: [docs/apps-script-setup.md](docs/apps-script-setup.md)
 
 Abgeglichen wird automatisch: beim Start, beim Zurückkehren in die App, sobald wieder Internet da
-ist und wenige Sekunden nach einer Änderung. Ohne Internet lässt sich normal weiterarbeiten. Die
+ist, wenige Sekunden nach einer Änderung und alle zwei Minuten, solange die App geöffnet ist. Ohne Internet lässt sich normal weiterarbeiten. Die
 Anzeige oben rechts zeigt den Zustand, ein Tipp darauf öffnet die Details:
 
 | Anzeige | Bedeutung |
@@ -116,6 +126,18 @@ werden automatisch zusammengeführt. Nur bei widersprüchlichen Änderungen zeig
 Versionen, und du wählst je Angabe „Meine Version“ oder „Andere Version“. Bis dahin wird nichts
 übertragen. Haben beide unabhängig voneinander dieselbe Preis-Kategorie angelegt, werden diese
 automatisch zusammengelegt.
+
+### Hilfe bei Problemen
+
+| Problem | Lösung |
+|---|---|
+| Installierte App auf dem iPhone ist leer | Zugang in der installierten App eintragen, nicht nur in Safari |
+| *⚠ Sync-Fehler* | auf die Anzeige tippen, die Meldung in der [Fehlersuche](docs/apps-script-setup.md#fehlersuche) nachschlagen |
+| Ein Foto zeigt dauerhaft „…“ | Das Gerät mit dem Foto muss die App einmal online öffnen, danach hier *Jetzt synchronisieren* |
+| Änderungen des anderen Geräts fehlen | Dort prüfen, ob oben *✓ Synchron* steht |
+| Eine neue Funktion fehlt | App ganz schließen, neu öffnen und *Aktualisieren* antippen |
+| Handy verloren | [Zugang sperren](docs/apps-script-setup.md#zugang-sperren) und den neuen Schlüssel auf den übrigen Geräten eintragen |
+| Neues Handy | App installieren und verbinden, das Inventar kommt aus dem Google Sheet |
 
 ---
 
@@ -220,7 +242,7 @@ Hinweise:
 ```
 ├─ .github/workflows/deploy.yml   Build + Veröffentlichung auf GitHub Pages
 ├─ apps-script/                   Script für das Google Sheet und seine Berechtigungen
-├─ docs/                          Anleitung zur Einrichtung der Synchronisation
+├─ docs/                          Einrichtung der Synchronisation, Checkliste für das Handy
 ├─ public/icon.svg                App-Icon (daraus werden beim Build alle PNG-Icons erzeugt)
 ├─ src/
 │  ├─ main.ts                     Einstiegspunkt
@@ -252,3 +274,8 @@ Ein Fork funktioniert genauso. Der Pfad wird automatisch aus dem Repository-Name
 Im Repository stehen keine persönlichen Daten: keine Zugangsschlüssel, keine Script-Adressen,
 keine Drive-Links und keine Inventardaten. Diese Angaben werden nur lokal auf dem jeweiligen Gerät
 gespeichert. Jede Nutzergruppe verwendet ihr eigenes Google Drive.
+
+## Lizenz
+
+[MIT-Lizenz](LICENSE): Der Code darf frei genutzt, verändert und weitergegeben werden, solange der
+Lizenztext erhalten bleibt. Ohne Gewährleistung.

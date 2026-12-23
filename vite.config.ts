@@ -10,6 +10,8 @@ const base = process.env.BASE_PATH ?? '/';
 
 export default defineConfig({
   base,
+  // Wird im Menü angezeigt, damit erkennbar ist, ob ein Gerät die neueste Version hat
+  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
   server: {
     // Visual Studio sperrt Dateien in .vs, das Überwachen führt dort zu EBUSY-Meldungen
     watch: { ignored: ['**/.vs/**'] },

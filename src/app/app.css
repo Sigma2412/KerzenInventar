@@ -12,11 +12,20 @@
   --color-stock-partial: #e0a800;
   --color-stock-full: #2e7d32;
 
+  /* Einrückung je Ebene im Baum */
+  --indent: 1.1rem;
+
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   color: var(--color-text);
   background: var(--color-bg);
   -webkit-text-size-adjust: 100%;
+}
+
+@media (max-width: 26rem) {
+  :root {
+    --indent: 0.7rem;
+  }
 }
 
 *,
@@ -29,6 +38,19 @@ html,
 body {
   margin: 0;
   min-height: 100%;
+}
+
+/* Hinter einem offenen Dialog nicht mitscrollen */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* Kein Zoomen bei schnellem Tippen, z. B. auf + und − (iOS) */
+button,
+label,
+input,
+select {
+  touch-action: manipulation;
 }
 
 button,

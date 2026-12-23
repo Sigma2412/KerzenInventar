@@ -2,7 +2,8 @@ import { SvelteSet } from 'svelte/reactivity';
 
 /** Welcher Dialog gerade offen ist */
 export type DialogState =
-  | { kind: 'actions'; id: string }
+  /** `addOnly`: nur die Aktionen zum Anlegen zeigen */
+  | { kind: 'actions'; id: string; addOnly?: boolean }
   | { kind: 'price-form'; editId?: string }
   | { kind: 'category-form'; parentId?: string; editId?: string }
   | { kind: 'item-form'; parentId?: string; editId?: string }

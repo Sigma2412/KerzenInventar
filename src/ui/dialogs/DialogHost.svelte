@@ -19,7 +19,7 @@
   {#key ui.dialog}
     {@const d = ui.dialog}
     {#if d.kind === 'actions'}
-      <ActionsDialog id={d.id} />
+      <ActionsDialog id={d.id} addOnly={d.addOnly} />
     {:else if d.kind === 'price-form'}
       <PriceForm editId={d.editId} />
     {:else if d.kind === 'category-form'}

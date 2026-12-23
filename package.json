@@ -1,6 +1,7 @@
 {
   "name": "kerzen-inventar",
   "private": true,
+  "license": "MIT",
   "version": "0.1.0",
   "description": "Private Inventar-App (PWA) mit Offline-Nutzung und Sync über Google Drive",
   "type": "module",

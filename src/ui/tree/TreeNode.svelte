@@ -63,10 +63,16 @@
         {#each children as child (child.id)}
           <TreeNode node={child} depth={depth + 1} />
         {:else}
-          <li class="empty" style:--depth={depth + 1}>
-            {hiddenCount > 0
-              ? `${hiddenCount} ausgelistete(s) Item(s) ausgeblendet`
-              : 'Leer – über ⋮ Einträge hinzufügen'}
+          <li>
+            <button
+              class="empty"
+              style:--depth={depth + 1}
+              onclick={() => ui.open({ kind: 'actions', id: node.id, addOnly: true })}
+            >
+              {#if hiddenCount > 0}{hiddenCount} ausgelistete(s) Item(s) ausgeblendet<br />{:else}Leer –&nbsp;{/if}<span
+                class="add">+ Eintrag hinzufügen</span
+              >
+            </button>
           </li>
         {/each}
       </ul>
@@ -86,7 +92,7 @@
     align-items: center;
     gap: 0.25rem;
     min-height: 3rem;
-    padding-left: calc(var(--depth) * 1.1rem);
+    padding-left: calc(var(--depth) * var(--indent));
     padding-right: 0.25rem;
     border-bottom: 1px solid var(--color-border);
   }
@@ -118,9 +124,15 @@
   }
 
   .name {
+    /* bis zu zwei Zeilen, damit lange Namen auch in tiefen Ebenen lesbar bleiben */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    line-height: 1.25;
   }
 
   .meta {
@@ -164,15 +176,28 @@
     cursor: pointer;
   }
 
+  .empty:hover,
   .kebab:hover,
   .main:hover {
     background: rgb(0 0 0 / 0.04);
   }
 
   .empty {
-    padding: 0.6rem 0.5rem 0.6rem calc(var(--depth) * 1.1rem + 1.9rem);
+    padding: 0.6rem 0.5rem 0.6rem calc(var(--depth) * var(--indent) + 1.9rem);
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    border: none;
     border-bottom: 1px solid var(--color-border);
+    background: transparent;
     font-size: 0.85rem;
+    text-align: left;
     color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .add {
+    font-weight: 600;
+    color: var(--color-primary);
   }
 </style>

@@ -1,6 +1,6 @@
 # KerzenInventar – Projektplan
 
-Stand: 2026-12-23 (Etappen 1–5 umgesetzt)
+Stand: 2026-12-23 (alle Etappen umgesetzt; Test auf echten Handys anhand von `docs/handy-checkliste.md`)
 
 Private Inventar-App für zwei (oder mehr) Personen. Läuft als **Progressive Web App (PWA)**
 auf Android und iOS, funktioniert offline und synchronisiert über ein Google Sheet im
@@ -113,7 +113,7 @@ Jedes Gerät speichert neben seinem aktuellen Stand den **zuletzt synchronisiert
   sondern werden wieder hochgeladen.
 
 Sync wird ausgelöst beim Start der App, beim Zurückkehren in die App, wenn das Gerät wieder online
-ist, 3 Sekunden nach einer Änderung und manuell per Knopf.
+ist, 3 Sekunden nach einer Änderung, alle 2 Minuten bei geöffneter App und manuell per Knopf.
 
 ---
 
@@ -267,7 +267,8 @@ KerzenInventar/
 ├─ README.md                  # Installation, Einrichtung, Nutzung
 ├─ PLAN.md                    # dieses Dokument
 ├─ docs/
-│  └─ apps-script-setup.md    # Schritt-für-Schritt-Anleitung Drive + Script
+│  ├─ apps-script-setup.md    # Schritt-für-Schritt-Anleitung Drive + Script
+│  └─ handy-checkliste.md     # Testpunkte für Android und iOS
 ├─ apps-script/
 │  ├─ Code.gs                 # Script für Google Apps Script (ohne Schlüssel)
 │  └─ appsscript.json         # Berechtigungen des Scripts

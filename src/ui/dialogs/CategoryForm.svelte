@@ -39,7 +39,7 @@
   }
 </script>
 
-<Modal title={existing ? 'Kategorie umbenennen' : 'Neue Unterkategorie'} onclose={() => ui.close()}>
+<Modal title={existing ? 'Kategorie umbenennen' : 'Neue Unterkategorie'} dirty={name !== (existing?.name ?? '')} onclose={() => ui.close()}>
   <form class="form" onsubmit={submit}>
     {#if location}<p class="form-info">In: {location}</p>{/if}
     <label class="field">

@@ -34,6 +34,16 @@
   let busy = $state(false);
   let error = $state<string | null>(null);
 
+  const dirty = $derived(
+    addedImage !== null ||
+      name !== (existing?.name ?? '') ||
+      size !== (existing?.size ?? '') ||
+      target !== (existing?.target ?? 0) ||
+      actual !== (existing?.actual ?? 0) ||
+      discontinued !== (existing?.discontinued ?? false) ||
+      imageId !== existing?.imageFileId,
+  );
+
   /**
    * Hat ein Sync das Item geändert, während das Formular offen war, gelten für alle hier nicht
    * bearbeiteten Felder die neuen Werte statt der beim Öffnen geladenen.
@@ -83,7 +93,7 @@
   }
 </script>
 
-<Modal title={existing ? 'Item bearbeiten' : 'Neues Item'} onclose={() => ui.close()}>
+<Modal title={existing ? 'Item bearbeiten' : 'Neues Item'} {dirty} onclose={() => ui.close()}>
   <form class="form" onsubmit={submit}>
     <p class="form-info">
       In: {location}

@@ -1,7 +1,22 @@
 <script lang="ts">
   import { useRegisterSW } from 'virtual:pwa-register/svelte';
 
-  const { needRefresh, offlineReady, updateServiceWorker } = useRegisterSW();
+  const CHECK_INTERVAL = 60 * 60_000;
+
+  const { needRefresh, offlineReady, updateServiceWorker } = useRegisterSW({
+    onRegisteredSW(_url, registration) {
+      if (!registration) return;
+      // Eine installierte App wird oft tagelang nur fortgesetzt statt neu geladen. Der Browser
+      // sucht dann nicht von selbst nach einer neuen Version.
+      let lastCheck = Date.now();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+        if (Date.now() - lastCheck < CHECK_INTERVAL) return;
+        lastCheck = Date.now();
+        registration.update().catch(() => {}); // nächster Versuch beim nächsten Öffnen
+      });
+    },
+  });
 
   function close() {
     needRefresh.set(false);
