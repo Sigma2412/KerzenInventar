@@ -1,10 +1,10 @@
 # KerzenInventar – Projektplan
 
-Stand: 2026-12-20
+Stand: 2026-12-23 (Etappen 1–4 umgesetzt)
 
 Private Inventar-App für zwei (oder mehr) Personen. Läuft als **Progressive Web App (PWA)**
-auf Android und iOS, funktioniert offline und synchronisiert über eine Datei im eigenen
-Google Drive. Keine Kosten, keine Installation über App-Stores.
+auf Android und iOS, funktioniert offline und synchronisiert über ein Google Sheet im
+eigenen Google Drive. Keine Kosten, keine Installation über App-Stores.
 
 ---
 
@@ -15,7 +15,7 @@ Google Drive. Keine Kosten, keine Installation über App-Stores.
 | Android + iOS, ohne Store | PWA, im Browser öffnen → „Zum Home-Bildschirm hinzufügen“ |
 | Keine Kosten | Hosting auf GitHub Pages, Sync über Google Apps Script (beides kostenlos) |
 | Offline nutzbar | Service Worker (App-Dateien) + IndexedDB (Daten, Bilder) |
-| Synchronisation | Eine JSON-Datei im Google Drive der Nutzer, Zugriff über ein Apps-Script |
+| Synchronisation | Ein Google Sheet im Google Drive der Nutzer, Zugriff über ein daran gebundenes Apps Script |
 | Kein Google-Cloud-Projekt | Apps-Script-Web-App statt eigener OAuth-Client |
 | Weitergabe an andere | Jede Nutzergruppe richtet ihr **eigenes** Drive + Script ein; das Repo enthält keine persönlichen Daten |
 | Paketmanager | yarn (Yarn 4 über Corepack) |
@@ -35,48 +35,39 @@ und damit ein Google-Cloud-Projekt. Ein Apps Script (script.google.com) braucht 
 sichtbar: Google verwaltet das Projekt im Hintergrund. Weitere Vorteile:
 
 - Kein Google-Login-Popup in der App → umgeht die bekannten Probleme mit OAuth in iOS-PWAs.
-- Kein Ablauf von Tokens, kein „App nicht verifiziert“-Dialog bei jedem Gerät.
+- Kein Ablauf von Tokens, kein „App nicht verifiziert“-Dialog auf den Geräten (nur einmal beim
+  Einrichten des Scripts).
 - Andere Haushalte können das Projekt nutzen, ohne dass der Entwickler irgendetwas für sie
   freigeben muss: Sie richten ihr eigenes Script in ihrem eigenen Drive ein.
 
-### Ablauf der Einrichtung (pro Haushalt, einmalig)
+### Google Sheet statt JSON-Datei
 
-1. Eine Person (Besitzer) legt in ihrem Drive einen Ordner an, z. B. `KerzenInventar`, darin
-   eine **leere** Datei `inventar.json` und einen Unterordner `bilder`.
-   Die Datei kann mit der zweiten Person geteilt werden (zur Ansicht / als Backup-Zugriff),
-   technisch nötig ist das nicht.
-2. Der Besitzer legt auf script.google.com ein neues Projekt an und kopiert den Code aus
-   `apps-script/Code.gs` (aus diesem Repo) hinein.
-3. In den Script-Properties werden eingetragen:
-   - `FILE_ID` – ID der Datei `inventar.json`
-   - `IMAGE_FOLDER_ID` – ID des Ordners `bilder`
-   - `SECRET` – ein selbst gewähltes, zufälliges Passwort (Zugangsschlüssel)
-4. Bereitstellen als Web-App: *Ausführen als: Ich*, *Zugriff: Jeder*.
-   („Jeder mit Google-Konto“ funktioniert mit Aufrufen aus einer fremden Website nicht.)
-5. Auf jedem Gerät: App öffnen → Einstellungen → Script-URL und Zugangsschlüssel eintragen.
-   Beides wird nur lokal auf dem Gerät gespeichert.
+Ursprünglich war eine Datei `inventar.json` geplant. Dafür hätte das Script Zugriff auf das ganze
+Drive gebraucht. Ein an ein Google Sheet **gebundenes** Script kommt mit dem Zugriff auf dieses
+eine Dokument aus (`@OnlyCurrentDoc`). Deshalb liegen die Daten im Tabellenblatt `Daten`: Zeile 1
+enthält Revision und Anzahl, danach folgt je Zeile ein Knoten (ID und JSON).
 
-Die Web-App-URL plus `SECRET` sind der Zugang zu den Daten. Wer beides kennt, kann lesen und
+### Einrichtung (pro Haushalt, einmalig)
+
+Siehe `docs/apps-script-setup.md`: Google Sheet anlegen, Code einfügen, Funktion `einrichten`
+ausführen (erzeugt den Zugangsschlüssel), als Web-App bereitstellen (*Ausführen als: Ich*,
+*Zugriff: Jeder*), URL und Schlüssel auf jedem Gerät eintragen.
+
+Web-App-URL plus Schlüssel sind der Zugang zu den Daten. Wer beides kennt, kann lesen und
 schreiben; deshalb beides nicht öffentlich teilen.
 
-### Einschränkung auf genau eine Datei
-
-Das Script arbeitet ausschließlich mit der Datei `FILE_ID` und dem Ordner `IMAGE_FOLDER_ID`.
-Hinweis: Google zeigt bei der Autorisierung trotzdem die allgemeine Drive-Berechtigung an,
-weil Apps Script keine feinere Berechtigung für einzelne Dateien kennt. Der Code ist kurz und
-im Repo einsehbar; er greift nachweislich nur auf diese beiden IDs zu.
-
-### Script-Schnittstelle (Entwurf)
+### Script-Schnittstelle
 
 Alle Aufrufe per `POST` mit `Content-Type: text/plain` (vermeidet CORS-Preflight),
-Body ist JSON mit `secret` und `action`:
+Body ist JSON mit `secret` und `action`. Fehler: `{ ok: false, error }`.
 
 | action | Eingabe | Antwort |
 |---|---|---|
-| `pull` | – | `{ revision, data }` (leere Datei → leeres Inventar, `revision: 0`) |
-| `push` | `{ baseRevision, data }` | `{ ok: true, revision }` oder `{ ok: false, conflict: true, revision, data }` |
-| `uploadImage` | `{ name, mimeType, base64 }` | `{ fileId }` |
-| `getImage` | `{ fileId }` | `{ mimeType, base64 }` |
+| `pull` | – | `{ ok, revision, schemaVersion, nodes }` (leeres Sheet → `revision: ""`) |
+| `push` | `{ baseRevision, schemaVersion, nodes }` | `{ ok, revision }` oder `{ ok: false, error: "outdated", revision, nodes, … }` |
+
+Die Revision ist eine zufällige Kennung, kein Zähler. So fällt es auch auf, wenn das Sheet über den
+Versionsverlauf zurückgesetzt wurde.
 
 `push` nutzt den `LockService` und schreibt nur, wenn `baseRevision` der aktuellen Revision
 entspricht (optimistisches Sperren). Sonst muss die App erst neu holen und zusammenführen.
@@ -97,7 +88,7 @@ Jedes Gerät speichert neben seinem aktuellen Stand den **zuletzt synchronisiert
 | geändert | geändert, verschiedene Felder | automatisch zusammenführen (feldweise) |
 | geändert | **dasselbe Feld unterschiedlich** | **Konflikt** |
 | gelöscht | geändert (oder umgekehrt) | **Konflikt** |
-| neu angelegt | neu angelegt | kein Konflikt (unterschiedliche IDs) |
+| neu angelegt | neu angelegt | kein Konflikt (unterschiedliche IDs); gleiche Preis-Kategorien werden zusammengelegt |
 
 - Gelöschte Knoten bleiben als „Grabstein“ (`deleted: true`) erhalten, damit sie beim Merge
   nicht wieder auftauchen.
@@ -111,7 +102,13 @@ Jedes Gerät speichert neben seinem aktuellen Stand den **zuletzt synchronisiert
 - Strukturelle Folgekonflikte (z. B. Item in Kategorie verschoben, die der andere gelöscht hat)
   werden ebenfalls als Konflikt angezeigt.
 
-Sync wird ausgelöst beim Start der App, wenn das Gerät wieder online ist, und manuell per Knopf.
+- Entscheidungen gelten nur für die angezeigten Werte. Ändert sich eine Seite zwischenzeitlich,
+  wird neu gefragt.
+- Fehlen Einträge im Google Sheet ganz (z. B. versehentlich geleert), gelten sie nicht als gelöscht,
+  sondern werden wieder hochgeladen.
+
+Sync wird ausgelöst beim Start der App, beim Zurückkehren in die App, wenn das Gerät wieder online
+ist, 3 Sekunden nach einer Änderung und manuell per Knopf.
 
 ---
 
@@ -169,7 +166,10 @@ Sync wird ausgelöst beim Start der App, wenn das Gerät wieder online ist, und 
 - Aufnahme direkt mit der Handykamera (`<input type="file" accept="image/*" capture>`),
   alternativ Auswahl aus der Galerie.
 - Vor dem Hochladen wird das Bild im Browser verkleinert (max. ca. 1280 px, JPEG).
-- Upload über das Script in den Drive-Ordner `bilder`; am Item wird die Drive-Datei-ID gespeichert.
+- Upload über das Script in einen Drive-Ordner; am Item wird die Drive-Datei-ID gespeichert.
+- **Offen für Etappe 5:** Das Script darf bisher nur auf sein Google Sheet zugreifen. Für Bilder in
+  Drive braucht es eine zusätzliche Berechtigung (möglichst nur für selbst angelegte Dateien) und
+  zwei weitere Aktionen (`uploadImage`, `getImage`).
 - Bilder werden lokal in IndexedDB zwischengespeichert und sind danach offline sichtbar.
 - Offline aufgenommene Bilder werden vorgemerkt und beim nächsten Sync hochgeladen.
 
@@ -236,6 +236,7 @@ type InventoryNode = PriceCategory | Category | Item;
 
 interface InventoryFile {
   schemaVersion: 1;
+  exportedAt?: string;     // nur in Backups
   nodes: InventoryNode[];
 }
 ```
@@ -260,7 +261,7 @@ KerzenInventar/
 ├─ docs/
 │  └─ apps-script-setup.md    # Schritt-für-Schritt-Anleitung Drive + Script
 ├─ apps-script/
-│  └─ Code.gs                 # Script für Google Apps Script (ohne IDs/Secrets)
+│  └─ Code.gs                 # Script für Google Apps Script (ohne Schlüssel)
 ├─ .github/workflows/
 │  └─ deploy.yml              # Build + Deployment auf GitHub Pages
 ├─ public/
@@ -270,21 +271,20 @@ KerzenInventar/
 │  ├─ app/                    # App-Shell, Navigation, Layout
 │  ├─ ui/
 │  │  ├─ tree/                # TreeView, TreeNode, KebabMenu
-│  │  ├─ dialogs/             # ItemForm, CategoryForm, MoveDialog, ConflictDialog
-│  │  ├─ settings/            # Script-URL, Zugangsschlüssel
+│  │  ├─ dialogs/             # ItemForm, MoveDialog, SyncDialog, ConflictDialog, …
 │  │  └─ common/              # Buttons, Sync-Status, Farb-Badges
 │  ├─ domain/
 │  │  ├─ model.ts
 │  │  ├─ tree.ts              # Baum, Regeln, Summen, Farben
 │  │  ├─ merge.ts             # Drei-Wege-Merge
+│  │  ├─ backup.ts            # Backup-Format und Prüfung
 │  │  └─ shortageList.ts      # Fehlliste
 │  ├─ data/
 │  │  ├─ db.ts                # IndexedDB
 │  │  └─ repository.ts
 │  └─ sync/
 │     ├─ scriptClient.ts      # Aufrufe der Apps-Script-Web-App
-│     ├─ syncService.ts
-│     └─ fileAdapter.ts       # manueller Export/Import (Backup)
+│     └─ syncService.ts       # holen → zusammenführen → hochladen
 ├─ tests/
 ├─ index.html
 ├─ vite.config.ts

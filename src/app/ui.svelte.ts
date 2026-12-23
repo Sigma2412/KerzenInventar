@@ -11,7 +11,9 @@ export type DialogState =
   | { kind: 'app-menu' }
   | { kind: 'shortages' }
   | { kind: 'backup-export' }
-  | { kind: 'backup-import' };
+  | { kind: 'backup-import' }
+  | { kind: 'sync' }
+  | { kind: 'conflicts' };
 
 const EXPANDED_KEY = 'kerzen-inventar:expanded';
 const SHOW_DISCONTINUED_KEY = 'kerzen-inventar:showDiscontinued';

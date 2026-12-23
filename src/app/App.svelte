@@ -1,21 +1,38 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import OnlineStatus from '../ui/common/OnlineStatus.svelte';
+  import SyncStatus from '../ui/common/SyncStatus.svelte';
   import UpdateBanner from '../ui/common/UpdateBanner.svelte';
   import TreeView from '../ui/tree/TreeView.svelte';
   import DialogHost from '../ui/dialogs/DialogHost.svelte';
   import { inventory } from './inventory.svelte';
+  import { sync } from './sync.svelte';
   import { ui } from './ui.svelte';
 
   onMount(() => {
-    void inventory.load();
+    void inventory.load().then(() => sync.load());
   });
+
+  // Änderungen kurz nach der letzten Eingabe automatisch synchronisieren
+  $effect(() => {
+    void inventory.nodes;
+    if (!sync.settings || !inventory.hasChanges) return;
+    const timer = setTimeout(() => void sync.run(), 3000);
+    return () => clearTimeout(timer);
+  });
+
+  // Beim Zurückkehren in die App oder ins Netz den aktuellen Stand holen
+  function refresh() {
+    if (document.visibilityState === 'visible') void sync.run();
+  }
 </script>
+
+<svelte:window ononline={refresh} />
+<svelte:document onvisibilitychange={refresh} />
 
 <header class="app-header">
   <h1>KerzenInventar</h1>
   <div class="header-actions">
-    <OnlineStatus />
+    <SyncStatus />
     <button class="menu-button" aria-label="Menü" onclick={() => ui.open({ kind: 'app-menu' })}>⋮</button>
   </div>
 </header>

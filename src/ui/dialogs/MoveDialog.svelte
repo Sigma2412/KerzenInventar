@@ -27,7 +27,10 @@
   const options = $derived(
     getChildren(inventory.index, currentId).filter((n) => n.type !== 'item' && n.id !== id),
   );
-  const blockedReason = $derived(moveBlockedReason(inventory.index, id, currentId));
+  const blockedReason = $derived(
+    // Der Eintrag kann währenddessen durch einen Sync gelöscht worden sein
+    node ? moveBlockedReason(inventory.index, id, currentId) : 'Der Eintrag wurde inzwischen gelöscht.',
+  );
 
   const oldPrice = $derived(priceOf(inventory.index, id));
   const newPrice = $derived(currentId ? priceOf(inventory.index, currentId) : undefined);

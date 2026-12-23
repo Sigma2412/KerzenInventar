@@ -1,6 +1,7 @@
 <script lang="ts">
   import Modal from '../common/Modal.svelte';
   import { inventory } from '../../app/inventory.svelte';
+  import { sync } from '../../app/sync.svelte';
   import { ui } from '../../app/ui.svelte';
   import type { InventoryFile } from '../../domain/model';
   import { describeNodes, parseBackup } from '../../domain/backup';
@@ -70,6 +71,7 @@
     </div>
     <p class="form-error">
       Achtung: Der aktuelle Stand auf diesem Gerät wird vollständig durch das Backup ersetzt.
+      {#if sync.settings}Über die Synchronisation gilt das auch für alle anderen verbundenen Geräte.{/if}
       Exportiere vorher ein Backup, falls du den aktuellen Stand behalten möchtest.
     </p>
   {/if}

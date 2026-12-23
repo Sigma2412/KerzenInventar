@@ -4,6 +4,8 @@
   import AppMenuDialog from './AppMenuDialog.svelte';
   import BackupExportDialog from './BackupExportDialog.svelte';
   import BackupImportDialog from './BackupImportDialog.svelte';
+  import ConflictDialog from './ConflictDialog.svelte';
+  import SyncDialog from './SyncDialog.svelte';
   import ShortageDialog from './ShortageDialog.svelte';
   import CategoryForm from './CategoryForm.svelte';
   import DeleteDialog from './DeleteDialog.svelte';
@@ -36,6 +38,10 @@
       <BackupExportDialog />
     {:else if d.kind === 'backup-import'}
       <BackupImportDialog />
+    {:else if d.kind === 'sync'}
+      <SyncDialog />
+    {:else if d.kind === 'conflicts'}
+      <ConflictDialog />
     {/if}
   {/key}
 {/if}

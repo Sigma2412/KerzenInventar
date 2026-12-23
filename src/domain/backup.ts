@@ -100,6 +100,11 @@ export function parseBackup(text: string): InventoryFile {
   } catch {
     throw new DomainError('Die Datei ist keine gültige JSON-Datei.');
   }
+  return parseInventoryData(data);
+}
+
+/** Prüft bereits eingelesene Daten (Backup-Datei oder Antwort des Sync-Scripts). */
+export function parseInventoryData(data: unknown): InventoryFile {
   if (!isObject(data) || !Array.isArray(data.nodes)) {
     throw new DomainError('Die Datei ist kein KerzenInventar-Backup.');
   }

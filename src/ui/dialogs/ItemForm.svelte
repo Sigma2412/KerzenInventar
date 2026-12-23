@@ -4,7 +4,7 @@
   import CountInput from './CountInput.svelte';
   import { inventory } from '../../app/inventory.svelte';
   import { ui } from '../../app/ui.svelte';
-  import { SIZES, type ItemData, type Size } from '../../domain/model';
+  import { SIZES, type Item, type ItemData, type Size } from '../../domain/model';
   import { formatPrice, nodeLabel } from '../../domain/format';
   import { createItem, getPath, priceOf, updateItem } from '../../domain/tree';
   import { errorMessage } from './errors';
@@ -29,6 +29,20 @@
   let discontinued = $state(existing?.discontinued ?? false);
   let error = $state<string | null>(null);
 
+  /**
+   * Hat ein Sync das Item geändert, während das Formular offen war, gelten für alle hier nicht
+   * bearbeiteten Felder die neuen Werte statt der beim Öffnen geladenen.
+   */
+  function keepSyncedChanges(data: ItemData, opened: Item) {
+    const latest = inventory.index.byId.get(opened.id);
+    if (latest?.type !== 'item') return;
+    if (data.name === opened.name) data.name = latest.name;
+    if (data.target === opened.target) data.target = latest.target;
+    if (data.actual === opened.actual) data.actual = latest.actual;
+    if (data.discontinued === opened.discontinued) data.discontinued = latest.discontinued;
+    if (data.size === opened.size) data.size = latest.size;
+  }
+
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     const data: ItemData = {
@@ -40,6 +54,7 @@
     if (size) data.size = size;
     try {
       if (existing) {
+        keepSyncedChanges(data, existing);
         await inventory.commit([updateItem(inventory.index, existing.id, data)]);
       } else {
         if (!targetParentId) return;

@@ -4,6 +4,12 @@
 
   const entries: { label: string; icon: string; hint: string; dialog: DialogState }[] = [
     {
+      label: 'Synchronisation',
+      icon: '🔄',
+      hint: 'Mit anderen Geräten über Google Drive abgleichen',
+      dialog: { kind: 'sync' },
+    },
+    {
       label: 'Fehlliste exportieren',
       icon: '📋',
       hint: 'Alle Items, bei denen Haben kleiner als Soll ist',

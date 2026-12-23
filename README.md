@@ -4,14 +4,14 @@ Private Inventar-App als **Progressive Web App (PWA)** für Android und iOS.
 
 - läuft im Browser und lässt sich wie eine App auf den Home-Bildschirm legen – ohne App-Store
 - funktioniert offline
-- synchronisiert über eine Datei im **eigenen** Google Drive (ab Etappe 4)
+- synchronisiert über ein Google Sheet im **eigenen** Google Drive
 - verursacht keine Kosten
 
 Details zu Architektur und Planung: [PLAN.md](PLAN.md)
 
-> **Stand:** Etappe 3 (Backup und Fehlliste). Das Inventar lässt sich vollständig bearbeiten,
+> **Stand:** Etappe 4 (Synchronisation). Das Inventar lässt sich vollständig bearbeiten,
 > wird auf dem Gerät gespeichert und kann als Backup-Datei gesichert und übertragen werden.
-> Automatische Synchronisation zwischen Geräten folgt in Etappe 4.
+> Über ein Google Sheet gleichen sich mehrere Geräte automatisch ab. Bilder folgen in Etappe 5.
 
 ---
 
@@ -70,6 +70,7 @@ damit ein Überbestand bei einem Item keine Lücke bei einem anderen verdeckt.
 
 ### Menü (⋮ oben rechts)
 
+- **Synchronisation:** Verbindung zum Google Sheet einrichten, Stand ansehen, sofort abgleichen.
 - **Fehlliste exportieren:** ermittelt alle Items im Sortiment, bei denen Haben kleiner als Soll
   ist, gruppiert nach Preis und Kategorie. Möglich sind *Als Text teilen* (z. B. per Messenger,
   nur auf Geräten mit Teilen-Funktion), *Text kopieren*, *CSV teilen* und *CSV herunterladen*
@@ -79,12 +80,30 @@ damit ein Überbestand bei einem Item keine Lücke bei einem anderen verdeckt.
   oder „Dateien“ ablegen.
 - **Backup importieren:** stellt das Inventar aus einer Backup-Datei wieder her. Vorher werden
   Inhalt und Datum des Backups mit dem aktuellen Stand verglichen. **Der aktuelle Stand auf dem
-  Gerät wird dabei vollständig ersetzt.**
+  Gerät wird dabei vollständig ersetzt**, bei eingerichteter Synchronisation danach auch der auf
+  allen anderen Geräten.
 
-Die Daten liegen bis Etappe 4 nur auf dem jeweiligen Gerät (im Browser-Speicher). Bis dahin lässt
-sich das Inventar über Backup-Export und -Import von einem Gerät auf ein anderes übertragen.
+### Synchronisation
 
-Die Einrichtung der Synchronisation über Google Drive wird mit Etappe 4 beschrieben.
+Einrichtung Schritt für Schritt: [docs/apps-script-setup.md](docs/apps-script-setup.md)
+
+Abgeglichen wird automatisch: beim Start, beim Zurückkehren in die App, sobald wieder Internet da
+ist und wenige Sekunden nach einer Änderung. Ohne Internet lässt sich normal weiterarbeiten. Die
+Anzeige oben rechts zeigt den Zustand, ein Tipp darauf öffnet die Details:
+
+| Anzeige | Bedeutung |
+|---|---|
+| ✓ Synchron | alles übertragen |
+| ● Ausstehend | auf diesem Gerät gespeichert, wird gleich übertragen |
+| ⚠ Konflikte | dieselbe Angabe wurde auf zwei Geräten unterschiedlich geändert |
+| ⚠ Sync-Fehler | Details durch Antippen |
+| Offline | kein Internet, Abgleich folgt später |
+
+**Konflikte:** Änderungen an verschiedenen Einträgen oder verschiedenen Feldern desselben Items
+werden automatisch zusammengeführt. Nur bei widersprüchlichen Änderungen zeigt die App beide
+Versionen, und du wählst je Angabe „Meine Version“ oder „Andere Version“. Bis dahin wird nichts
+übertragen. Haben beide unabhängig voneinander dieselbe Preis-Kategorie angelegt, werden diese
+automatisch zusammengelegt.
 
 ---
 
@@ -188,13 +207,16 @@ Hinweise:
 
 ```
 ├─ .github/workflows/deploy.yml   Build + Veröffentlichung auf GitHub Pages
+├─ apps-script/Code.gs            Script für das Google Sheet
+├─ docs/                          Anleitung zur Einrichtung der Synchronisation
 ├─ public/icon.svg                App-Icon (daraus werden beim Build alle PNG-Icons erzeugt)
 ├─ src/
 │  ├─ main.ts                     Einstiegspunkt
 │  ├─ app/                        App-Shell, globale Styles, Inventar- und UI-Zustand
 │  ├─ ui/                         Svelte-Komponenten (tree/, dialogs/, common/)
-│  ├─ domain/                     Fachlogik ohne UI (Datenmodell, Baumregeln, Formatierung)
-│  └─ data/                       lokale Speicherung (IndexedDB)
+│  ├─ domain/                     Fachlogik ohne UI (Datenmodell, Baumregeln, Merge, Formatierung)
+│  ├─ data/                       lokale Speicherung (IndexedDB)
+│  └─ sync/                       Verbindung zum Apps Script und Ablauf der Synchronisation
 ├─ tests/                         Unit-Tests (Vitest)
 ├─ index.html
 ├─ vite.config.ts                 Build- und PWA-Konfiguration

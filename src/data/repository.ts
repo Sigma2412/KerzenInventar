@@ -1,4 +1,5 @@
 import type { InventoryNode } from '../domain/model';
+import type { SyncSettings } from '../sync/scriptClient';
 import { getDb } from './db';
 
 export async function loadNodes(): Promise<InventoryNode[]> {
@@ -13,12 +14,54 @@ export async function saveNodes(nodes: readonly InventoryNode[]): Promise<void> 
   await Promise.all([...nodes.map((n) => tx.store.put(n)), tx.done]);
 }
 
-/** Ersetzt den gesamten lokalen Stand (z. B. beim Import eines Backups) in einer Transaktion. */
-export async function replaceNodes(nodes: readonly InventoryNode[]): Promise<void> {
+/**
+ * Ersetzt den gesamten lokalen Stand in einer Transaktion. Nach einem Sync wird die neue Basis
+ * (zuletzt synchronisierter Stand) mitgespeichert, damit beides immer zusammenpasst.
+ */
+export async function replaceNodes(
+  nodes: readonly InventoryNode[],
+  base?: readonly InventoryNode[],
+): Promise<void> {
   const db = await getDb();
-  const tx = db.transaction('nodes', 'readwrite');
-  await tx.store.clear();
-  await Promise.all([...nodes.map((n) => tx.store.put(n)), tx.done]);
+  const tx = db.transaction(['nodes', 'meta'], 'readwrite');
+  const store = tx.objectStore('nodes');
+  await Promise.all([
+    store.clear(),
+    ...nodes.map((n) => store.put(n)),
+    ...(base ? [tx.objectStore('meta').put(base, 'syncBase')] : []),
+    tx.done,
+  ]);
+}
+
+export async function loadBase(): Promise<InventoryNode[]> {
+  const db = await getDb();
+  return ((await db.get('meta', 'syncBase')) as InventoryNode[] | undefined) ?? [];
+}
+
+export async function saveBase(base: readonly InventoryNode[]): Promise<void> {
+  const db = await getDb();
+  await db.put('meta', base, 'syncBase');
+}
+
+/** Zugangsdaten für den Sync; bleiben auf dem Gerät und sind nicht Teil von Backups */
+export async function loadSyncSettings(): Promise<SyncSettings | null> {
+  const db = await getDb();
+  return ((await db.get('meta', 'syncSettings')) as SyncSettings | undefined) ?? null;
+}
+
+export async function saveSyncSettings(settings: SyncSettings | null): Promise<void> {
+  const db = await getDb();
+  await db.put('meta', settings, 'syncSettings');
+}
+
+export async function loadLastSync(): Promise<string | null> {
+  const db = await getDb();
+  return ((await db.get('meta', 'lastSync')) as string | undefined) ?? null;
+}
+
+export async function saveLastSync(time: string | null): Promise<void> {
+  const db = await getDb();
+  await db.put('meta', time, 'lastSync');
 }
 
 /**
