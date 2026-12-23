@@ -3,6 +3,7 @@
   import Modal from '../common/Modal.svelte';
   import { inventory } from '../../app/inventory.svelte';
   import { ui } from '../../app/ui.svelte';
+  import { view } from '../../app/view.svelte';
   import { parsePrice, priceToInput } from '../../domain/format';
   import { createPriceCategory, updatePriceCategory } from '../../domain/tree';
   import { errorMessage } from './errors';
@@ -30,6 +31,7 @@
         ? updatePriceCategory(inventory.index, existing.id, cents)
         : createPriceCategory(inventory.index, cents);
       await inventory.commit([node]);
+      if (!existing) view.reset();
       ui.close();
     } catch (e) {
       error = errorMessage(e);
@@ -37,11 +39,7 @@
   }
 </script>
 
-<Modal
-  title={existing ? 'Preis ändern' : 'Neue Preis-Kategorie'}
-  dirty={value !== (existing ? priceToInput(existing.priceCents) : '')}
-  onclose={() => ui.close()}
->
+<Modal title={existing ? 'Preis ändern' : 'Neue Preis-Kategorie'} onclose={() => ui.close()}>
   <form class="form" onsubmit={submit}>
     <label class="field">
       <span>Preis in €</span>

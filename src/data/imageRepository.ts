@@ -28,6 +28,19 @@ export async function markUploaded(id: string): Promise<void> {
   await tx.done;
 }
 
+/**
+ * Merkt sich, dass Bilder nicht mehr in Drive liegen. Werden sie doch wieder gebraucht (z. B. nach
+ * einem Konflikt oder Backup-Import), lädt der nächste Sync sie dadurch erneut hoch.
+ */
+export async function markNotInDrive(ids: readonly string[], now = Date.now()): Promise<void> {
+  const tx = (await getDb()).transaction('images', 'readwrite');
+  for (const id of ids) {
+    const image = await tx.store.get(id);
+    if (image) await tx.store.put({ ...image, pending: 1, savedAt: now });
+  }
+  await tx.done;
+}
+
 /** Merkt alle Bilder zum Hochladen vor (beim Verbinden mit einem anderen Google Sheet) */
 export async function markAllPending(): Promise<void> {
   const tx = (await getDb()).transaction('images', 'readwrite');
@@ -35,11 +48,12 @@ export async function markAllPending(): Promise<void> {
   await tx.done;
 }
 
-/** Löscht lokale Bilder, die seit längerem zu keinem Item mehr gehören. In Drive bleiben sie. */
+/** Löscht lokale Bilder, die seit längerem unbenutzt und auch nicht (mehr) in Drive sind. */
 export async function removeUnusedImages(used: ReadonlySet<string>, now = Date.now()): Promise<void> {
   const tx = (await getDb()).transaction('images', 'readwrite');
   for await (const cursor of tx.store) {
-    if (!used.has(cursor.key) && now - cursor.value.savedAt > MAX_UNUSED_AGE) await cursor.delete();
+    const { pending, savedAt } = cursor.value;
+    if (pending && !used.has(cursor.key) && now - savedAt > MAX_UNUSED_AGE) await cursor.delete();
   }
   await tx.done;
 }

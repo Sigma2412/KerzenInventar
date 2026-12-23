@@ -4,6 +4,10 @@ Einmalig pro Haushalt, geht am besten am PC. **Eine** Person richtet das Google 
 Script ein. Danach werden auf jedem Gerät nur noch Adresse und Zugangsschlüssel eingetragen. Die
 anderen Personen brauchen dafür kein Google-Konto.
 
+> **Beta, Nutzung auf eigene Verantwortung:** Das Script schreibt in dein Google Sheet und legt
+> Dateien in deinem Google Drive an. Bitte ein neues, leeres Sheet verwenden und den
+> [Haftungsausschluss](haftungsausschluss.md) beachten.
+
 ## 1. Google Sheet mit Script anlegen
 
 1. In Google Drive ein leeres Google Sheet anlegen, z. B. `KerzenInventar`.
@@ -79,6 +83,7 @@ und `einrichten` erneut ausführen. Danach gilt nur noch der neue Schlüssel.
 | Google Drive ist nicht erreichbar | kein Internet, oder *Zugriff* steht nicht auf „Jeder“ |
 | Unerwartete Antwort von Google | falsche URL, oder *Zugriff* steht nicht auf „Jeder“ |
 | Fotos: Im Script fehlt der Zugriff für Bilder | `appsscript.json` fehlt oder ist veraltet: Schritt 1.4 und „Script später aktualisieren“ |
+| … Fotos konnten noch nicht aus Google Drive entfernt werden: App und Script passen nicht zusammen | alter Stand von `Code.gs`: siehe „Script später aktualisieren“ |
 | Fotos: App und Script passen nicht zusammen | alter Stand von `Code.gs`, oder es wurde keine *Neue Version* bereitgestellt |
 | Das Script muss im Google Sheet … angelegt sein | Script ist nicht mit einem Sheet verbunden, siehe Schritt 1 |
 

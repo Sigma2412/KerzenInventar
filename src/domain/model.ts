@@ -42,6 +42,8 @@ export interface Item extends BaseNode {
   target: number;
   /** Haben, ganzzahlig ≥ 0 */
   actual: number;
+  /** freier Text, höchstens MAX_NOTES_LENGTH Zeichen */
+  notes?: string;
   /** aus dem Sortiment genommen */
   discontinued: boolean;
   // Der Preis wird aus der Preis-Kategorie abgeleitet und nicht gespeichert.
@@ -49,6 +51,8 @@ export interface Item extends BaseNode {
 
 export type InventoryNode = PriceCategory | Category | Item;
 export type ContainerNode = PriceCategory | Category;
+
+export const MAX_NOTES_LENGTH = 2000;
 
 export const SCHEMA_VERSION = 1;
 
@@ -65,9 +69,19 @@ export interface ItemData {
   name: string;
   size?: Size;
   imageFileId?: string;
+  notes?: string;
   target: number;
   actual: number;
   discontinued: boolean;
+}
+
+/** Kennungen aller Fotos, die zu vorhandenen Items gehören */
+export function usedImageIds(nodes: readonly InventoryNode[]): Set<string> {
+  const ids = new Set<string>();
+  for (const n of nodes) {
+    if (n.type === 'item' && !n.deleted && n.imageFileId) ids.add(n.imageFileId);
+  }
+  return ids;
 }
 
 export function isContainer(node: InventoryNode): node is ContainerNode {

@@ -92,9 +92,10 @@ class SyncState {
       await images.upload();
       if (this.settings !== settings) return;
       const snapshot = inventory.nodes;
+      const base = inventory.base;
       const result = await synchronize(
         createScriptClient(settings),
-        inventory.base,
+        base,
         snapshot,
         resolutions,
       );
@@ -108,6 +109,8 @@ class SyncState {
       this.open = null;
       this.lastSync = new Date().toISOString();
       await saveLastSync(this.lastSync);
+      await images.restore(base, result.remote, result.nodes);
+      await images.cleanUp();
       images.downloadMissing();
     } catch (e) {
       this.error = e instanceof Error ? e.message : String(e);

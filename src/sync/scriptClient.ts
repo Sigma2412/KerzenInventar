@@ -22,9 +22,14 @@ export interface SyncClient {
 
 export interface ImageClient {
   uploadImage(id: string, data: ArrayBuffer): Promise<void>;
+  /** Entfernt unbenutzte Bilder aus Drive. Gibt die zurück, die laut Google Sheet noch benutzt werden. */
+  deleteImages(ids: readonly string[]): Promise<string[]>;
   /** null, wenn das Bild (noch) nicht in Drive liegt */
   getImage(id: string): Promise<ArrayBuffer | null>;
 }
+
+/** Höchstzahl je Aufruf von `deleteImages`, siehe MAX_DELETIONS in Code.gs */
+export const MAX_DELETIONS = 10;
 
 /** Fehler mit verständlicher Meldung für die Oberfläche */
 export class SyncError extends Error {}
@@ -132,6 +137,10 @@ export function createScriptClient(
     async uploadImage(id, data) {
       const response = await call({ action: 'uploadImage', id, data: toBase64(data) });
       if (response.ok !== true) fail(response);
+    },
+    async deleteImages(ids) {
+      const response = await call({ action: 'deleteImages', ids });
+      return response.ok === true ? (response.kept as string[]) : fail(response);
     },
     async getImage(id) {
       const response = await call({ action: 'getImage', id });

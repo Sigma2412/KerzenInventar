@@ -6,7 +6,7 @@ import type {
   ItemData,
   PriceCategory,
 } from './model';
-import { SIZES } from './model';
+import { MAX_NOTES_LENGTH, SIZES } from './model';
 import { formatPrice } from './format';
 
 /** Fachlicher Fehler mit verständlicher Meldung für die Oberfläche */
@@ -248,6 +248,10 @@ function cleanItemData(data: ItemData): ItemData {
   if (data.size !== undefined && !SIZES.includes(data.size)) {
     throw new DomainError('Ungültige Größe.');
   }
+  const notes = data.notes?.trim();
+  if (notes && notes.length > MAX_NOTES_LENGTH) {
+    throw new DomainError(`Die Notiz darf höchstens ${MAX_NOTES_LENGTH} Zeichen lang sein.`);
+  }
   const result: ItemData = {
     name: validateName(data.name),
     target: data.target,
@@ -255,6 +259,7 @@ function cleanItemData(data: ItemData): ItemData {
     discontinued: data.discontinued,
   };
   if (data.size) result.size = data.size;
+  if (notes) result.notes = notes;
   if (data.imageFileId) result.imageFileId = data.imageFileId;
   return result;
 }
@@ -321,7 +326,7 @@ export function renameCategory(
 export function updateItem(index: TreeIndex, id: string, data: ItemData, now = timestamp()): Item {
   const node = getNode(index, id);
   if (node.type !== 'item') throw new DomainError('Kein Item.');
-  const { size: _oldSize, imageFileId: _oldImage, ...rest } = node;
+  const { size: _oldSize, imageFileId: _oldImage, notes: _oldNotes, ...rest } = node;
   return { ...rest, ...cleanItemData(data), updatedAt: now };
 }
 

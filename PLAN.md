@@ -69,6 +69,7 @@ Body ist JSON mit `secret` und `action`. Fehler: `{ ok: false, error }`.
 | `pull` | – | `{ ok, revision, schemaVersion, nodes }` (leeres Sheet → `revision: ""`) |
 | `push` | `{ baseRevision, schemaVersion, nodes }` | `{ ok, revision }` oder `{ ok: false, error: "outdated", revision, nodes, … }` |
 | `uploadImage` | `{ id, data }` (JPEG als Base64) | `{ ok }` (mehrfaches Hochladen ist unschädlich) |
+| `deleteImages` | `{ ids }` (höchstens 10) | `{ ok, kept }` (`kept`: noch benutzt, nicht gelöscht) |
 | `getImage` | `{ id }` | `{ ok, data }` oder `{ ok: false, error: "image-not-found" }` |
 
 Die Revision ist eine zufällige Kennung, kein Zähler. So fällt es auch auf, wenn das Sheet über den
@@ -129,7 +130,7 @@ ist, 3 Sekunden nach einer Änderung, alle 2 Minuten bei geöffneter App und man
 - Der Preis steht an den Preis-Kategorien und zur Übersicht an jedem **Item**
   (nicht zusätzlich an Unterkategorien).
 - Jeder Preis existiert nur einmal als Preis-Kategorie.
-- Sortierung (v1): Preise aufsteigend; innerhalb einer Kategorie erst Unterkategorien, dann Items,
+- Sortierung (Standard): Preise aufsteigend; innerhalb einer Kategorie erst Unterkategorien, dann Items,
   jeweils alphabetisch.
 - **Löschen einer Kategorie** ist nur erlaubt, wenn sie (inkl. Unterkategorien) keine Items
   mehr enthält, die noch im Sortiment sind. Enthaltene ausgelistete Items werden nach Rückfrage
@@ -161,8 +162,12 @@ ist, 3 Sekunden nach einer Änderung, alle 2 Minuten bei geöffneter App und man
   herunterladen). Die Liste wird nicht in der App angezeigt, nur die Anzahl.
 - **Backup:** Export des kompletten Stands (inkl. Grabsteine) im Format `InventoryFile`; Import
   prüft die Datei vollständig und ersetzt nach Bestätigung den lokalen Stand.
-- **Vorgemerkt für später:** Feld „Herzustellen“ (für Bestellungen), Suche/Filter, Notizen,
-  Sortierung.
+- **Suche und Filter:** Suchwörter treffen Name, Größe, Notiz und die Kategorien darüber; dazu ein
+  Filter nach Bestand. Treffer werden samt Kategorien und aufgeklappt gezeigt. Beides gilt nur auf
+  dem Gerät und wird nicht gespeichert.
+- **Sortierung** der Items je Kategorie nach Name, Größe oder Fehlmenge, gespeichert je Gerät.
+- **Notizen:** freies Textfeld am Item, wird synchronisiert und feldweise zusammengeführt.
+- **Vorgemerkt für später:** Feld „Herzustellen“ (für Bestellungen).
 
 ---
 
@@ -178,7 +183,10 @@ ist, 3 Sekunden nach einer Änderung, alle 2 Minuten bei geöffneter App und man
   Inventar hochgeladen. Fehler bei Fotos halten den Abgleich des Inventars nicht auf.
 - Nach jedem Sync lädt die App fehlende Fotos im Hintergrund, danach sind sie offline sichtbar.
 - Haben beide das Foto geändert, zeigt der Konfliktdialog beide Bilder.
-- Nicht mehr verwendete Fotos werden lokal nach 30 Tagen gelöscht. In Drive bleiben sie liegen.
+- Nicht mehr verwendete Fotos kommen nach einem erfolgreichen Sync in den Papierkorb von Drive. Das
+  Script prüft vorher, dass kein Item im Google Sheet sie noch benutzt. Lokal bleiben sie 30 Tage.
+- Lokal bedeutet `pending`: Das Foto liegt nicht in Drive. Wird ein entferntes Foto wieder
+  gebraucht (Konflikt, Backup-Import), lädt der nächste Sync es dadurch erneut hoch.
 - Backups enthalten keine Fotos, nur die Kennungen.
 
 ---
@@ -234,6 +242,7 @@ interface Item extends BaseNode {
   name: string;
   size?: Size;
   imageFileId?: string;    // Kennung des Fotos (UUID); Datei in Drive: <Kennung>.jpg
+  notes?: string;          // freier Text, höchstens 2000 Zeichen
   target: number;          // Soll, ganzzahlig ≥ 0
   actual: number;          // Haben, ganzzahlig ≥ 0
   discontinued: boolean;   // aus dem Sortiment genommen
@@ -268,7 +277,8 @@ KerzenInventar/
 ├─ PLAN.md                    # dieses Dokument
 ├─ docs/
 │  ├─ apps-script-setup.md    # Schritt-für-Schritt-Anleitung Drive + Script
-│  └─ handy-checkliste.md     # Testpunkte für Android und iOS
+│  ├─ handy-checkliste.md     # Testpunkte für Android und iOS
+│  └─ haftungsausschluss.md   # wird auch im Menü der App verlinkt
 ├─ apps-script/
 │  ├─ Code.gs                 # Script für Google Apps Script (ohne Schlüssel)
 │  └─ appsscript.json         # Berechtigungen des Scripts
@@ -286,6 +296,7 @@ KerzenInventar/
 │  ├─ domain/
 │  │  ├─ model.ts
 │  │  ├─ tree.ts              # Baum, Regeln, Summen, Farben
+│  │  ├─ filter.ts            # Suche, Bestandsfilter, Sortierung
 │  │  ├─ merge.ts             # Drei-Wege-Merge
 │  │  ├─ backup.ts            # Backup-Format und Prüfung
 │  │  └─ shortageList.ts      # Fehlliste

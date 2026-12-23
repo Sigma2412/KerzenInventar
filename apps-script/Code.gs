@@ -13,6 +13,7 @@
 var SHEET_NAME = 'Daten';
 var SCHEMA_VERSION = 1;
 var IMAGE_FOLDER_NAME = 'KerzenInventar_Bilder';
+var MAX_DELETIONS = 10; // je Aufruf, damit andere Geräte nicht lange warten
 var MAX_IMAGE_LENGTH = 5000000; // Zeichen in Base64
 
 /**
@@ -86,6 +87,8 @@ function handle_(request) {
         return push_(request);
       case 'uploadImage':
         return uploadImage_(request);
+      case 'deleteImages':
+        return deleteImages_(request);
       default:
         return { ok: false, error: 'unknown-action' };
     }
@@ -241,6 +244,36 @@ function uploadImage_(request) {
     );
   }
   return { ok: true };
+}
+
+/**
+ * Legt nicht mehr verwendete Bilder in den Papierkorb von Google Drive (dort noch 30 Tage
+ * wiederherstellbar). Bilder, die im aktuellen Stand noch vorkommen, bleiben erhalten und werden
+ * als "kept" gemeldet.
+ */
+function deleteImages_(request) {
+  if (!imagesConfigured_()) return { ok: false, error: 'images-not-configured' };
+  if (
+    !Array.isArray(request.ids) ||
+    request.ids.length > MAX_DELETIONS ||
+    !request.ids.every(isImageId_)
+  ) {
+    return { ok: false, error: 'invalid-data' };
+  }
+  var used = {};
+  read_().nodes.forEach(function (node) {
+    if (!node.deleted && node.imageFileId) used[node.imageFileId] = true;
+  });
+  var kept = [];
+  request.ids.forEach(function (id) {
+    if (used[id]) {
+      kept.push(id);
+      return;
+    }
+    var fileId = findImage_(id);
+    if (fileId) Drive.Files.update({ trashed: true }, fileId);
+  });
+  return { ok: true, kept: kept };
 }
 
 function getImage_(request) {

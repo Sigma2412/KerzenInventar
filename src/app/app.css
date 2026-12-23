@@ -55,7 +55,8 @@ select {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
 }
 
@@ -111,7 +112,8 @@ select {
 }
 
 .field input,
-.field select {
+.field select,
+.field textarea {
   min-height: 2.75rem;
   padding: 0.4rem 0.75rem;
   border: 1px solid var(--color-border);
@@ -123,9 +125,14 @@ select {
 }
 
 .field input:focus,
-.field select:focus {
+.field select:focus,
+.field textarea:focus {
   outline: 2px solid var(--color-primary);
   outline-offset: 1px;
+}
+
+.field textarea {
+  resize: vertical;
 }
 
 .checkbox {

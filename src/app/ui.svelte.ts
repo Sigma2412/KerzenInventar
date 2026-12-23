@@ -1,4 +1,5 @@
 import { SvelteSet } from 'svelte/reactivity';
+import type { SortMode } from '../domain/filter';
 
 /** Welcher Dialog gerade offen ist */
 export type DialogState =
@@ -18,6 +19,8 @@ export type DialogState =
 
 const EXPANDED_KEY = 'kerzen-inventar:expanded';
 const SHOW_DISCONTINUED_KEY = 'kerzen-inventar:showDiscontinued';
+
+const SORT_KEY = 'kerzen-inventar:sort';
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -40,6 +43,7 @@ function writeJson(key: string, value: unknown): void {
 class UiState {
   dialog = $state<DialogState | null>(null);
   showDiscontinued = $state(readJson(SHOW_DISCONTINUED_KEY, false));
+  sort = $state(readJson<SortMode>(SORT_KEY, 'name'));
   expanded = new SvelteSet<string>(readJson<string[]>(EXPANDED_KEY, []));
 
   open(dialog: DialogState): void {
@@ -69,6 +73,11 @@ class UiState {
   collapseAll(): void {
     this.expanded.clear();
     writeJson(EXPANDED_KEY, []);
+  }
+
+  setSort(value: SortMode): void {
+    this.sort = value;
+    writeJson(SORT_KEY, value);
   }
 
   setShowDiscontinued(value: boolean): void {

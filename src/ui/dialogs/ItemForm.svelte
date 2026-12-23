@@ -6,7 +6,8 @@
   import { images } from '../../app/images.svelte';
   import { inventory } from '../../app/inventory.svelte';
   import { ui } from '../../app/ui.svelte';
-  import { SIZES, type Item, type ItemData, type Size } from '../../domain/model';
+  import { view } from '../../app/view.svelte';
+  import { MAX_NOTES_LENGTH, SIZES, type Item, type ItemData, type Size } from '../../domain/model';
   import { formatPrice, nodeLabel } from '../../domain/format';
   import { createItem, getPath, priceOf, updateItem } from '../../domain/tree';
   import { errorMessage } from './errors';
@@ -29,20 +30,11 @@
   let target = $state<number | null>(existing?.target ?? 0);
   let actual = $state<number | null>(existing?.actual ?? 0);
   let discontinued = $state(existing?.discontinued ?? false);
+  let notes = $state(existing?.notes ?? '');
   let imageId = $state(existing?.imageFileId);
   let addedImage = $state.raw<PreparedImage | null>(null);
   let busy = $state(false);
   let error = $state<string | null>(null);
-
-  const dirty = $derived(
-    addedImage !== null ||
-      name !== (existing?.name ?? '') ||
-      size !== (existing?.size ?? '') ||
-      target !== (existing?.target ?? 0) ||
-      actual !== (existing?.actual ?? 0) ||
-      discontinued !== (existing?.discontinued ?? false) ||
-      imageId !== existing?.imageFileId,
-  );
 
   /**
    * Hat ein Sync das Item geändert, während das Formular offen war, gelten für alle hier nicht
@@ -56,6 +48,7 @@
     if (data.actual === opened.actual) data.actual = latest.actual;
     if (data.discontinued === opened.discontinued) data.discontinued = latest.discontinued;
     if (data.size === opened.size) data.size = latest.size;
+    if ((data.notes ?? '') === (opened.notes ?? '')) data.notes = latest.notes;
     if (data.imageFileId === opened.imageFileId) data.imageFileId = latest.imageFileId;
   }
 
@@ -70,6 +63,7 @@
       discontinued,
     };
     if (size) data.size = size;
+    if (notes.trim()) data.notes = notes.trim();
     try {
       if (addedImage) {
         imageId = await images.add(addedImage);
@@ -82,6 +76,7 @@
       } else {
         if (!targetParentId) return;
         await inventory.commit([createItem(inventory.index, targetParentId, data)]);
+        view.reset(); // sonst wäre der neue Eintrag bei aktiver Suche evtl. unsichtbar
         ui.expand(...getPath(inventory.index, targetParentId).map((n) => n.id));
       }
       ui.close();
@@ -93,7 +88,7 @@
   }
 </script>
 
-<Modal title={existing ? 'Item bearbeiten' : 'Neues Item'} {dirty} onclose={() => ui.close()}>
+<Modal title={existing ? 'Item bearbeiten' : 'Neues Item'} onclose={() => ui.close()}>
   <form class="form" onsubmit={submit}>
     <p class="form-info">
       In: {location}
@@ -122,6 +117,11 @@
     </div>
 
     <ImageInput bind:imageId bind:added={addedImage} bind:busy />
+
+    <label class="field">
+      <span>Notiz (optional)</span>
+      <textarea bind:value={notes} rows="2" maxlength={MAX_NOTES_LENGTH}></textarea>
+    </label>
 
     <label class="checkbox">
       <input type="checkbox" bind:checked={discontinued} />

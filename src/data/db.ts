@@ -16,7 +16,7 @@ interface InventoryDB extends DBSchema {
     key: string;
     value: InventoryNode;
   };
-  /** Fotos samt Vorschaubild; `pending` ist nur gesetzt, solange das Hochladen aussteht */
+  /** Fotos samt Vorschaubild; `pending` ist nur gesetzt, wenn das Foto nicht in Drive liegt */
   images: {
     key: string;
     value: StoredImage;

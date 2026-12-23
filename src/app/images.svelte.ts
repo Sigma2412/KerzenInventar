@@ -4,11 +4,13 @@ import {
   loadImageIds,
   loadPendingIds,
   markAllPending,
+  markNotInDrive,
   markUploaded,
   removeUnusedImages,
   saveImage,
 } from '../data/imageRepository';
-import type { ImageClient } from '../sync/scriptClient';
+import { usedImageIds, type InventoryNode } from '../domain/model';
+import { MAX_DELETIONS, type ImageClient } from '../sync/scriptClient';
 import { inventory } from './inventory.svelte';
 import { createThumb } from './resizeImage';
 
@@ -23,18 +25,14 @@ const channel = new BroadcastChannel('kerzen-inventar-bilder');
 class ImageStore {
   /** Bilder, die auf diesem Gerät liegen */
   available = new SvelteSet<string>();
-  /** davon noch nicht hochgeladen */
+  /** davon nicht in Drive: noch nicht hochgeladen oder dort entfernt */
   #pending = new SvelteSet<string>();
   error = $state<string | null>(null);
+  /** Aufräumen in Drive fehlgeschlagen; stört den Abgleich nicht und wird später wiederholt */
+  cleanupError = $state<string | null>(null);
 
   /** Bilder vorhandener Items */
-  #used = $derived.by(() => {
-    const ids = new Set<string>();
-    for (const n of inventory.nodes) {
-      if (n.type === 'item' && !n.deleted && n.imageFileId) ids.add(n.imageFileId);
-    }
-    return ids;
-  });
+  #used = $derived(usedImageIds(inventory.nodes));
   waiting = $derived([...this.#pending].filter((id) => this.#used.has(id)));
 
   #client: ImageClient | null = null;
@@ -66,6 +64,7 @@ class ImageStore {
     this.#queue = [];
     this.#retryAt.clear();
     this.error = null;
+    this.cleanupError = null;
   }
 
   /** Alle Bilder erneut hochladen, weil ein anderes Google Sheet verbunden wurde */
@@ -105,6 +104,52 @@ class ImageStore {
     } catch (e) {
       if (this.#client === client) this.error = e instanceof Error ? e.message : String(e);
     }
+  }
+
+  /**
+   * Nach einem Sync: Fotos retten, die ein anderes Gerät nicht mehr benutzt (und deshalb aus Drive
+   * entfernt haben kann), die hier nach dem Zusammenführen aber weiter gebraucht werden.
+   */
+  async restore(
+    base: readonly InventoryNode[],
+    remote: readonly InventoryNode[],
+    synced: readonly InventoryNode[],
+  ): Promise<void> {
+    const usedRemote = usedImageIds(remote);
+    const usedNow = usedImageIds(synced);
+    const ids = [...usedImageIds(base)].filter(
+      (id) => !usedRemote.has(id) && usedNow.has(id) && this.available.has(id),
+    );
+    if (ids.length > 0) await this.#setNotInDrive(ids);
+    // Auch Fotos, die hier schon entfernt waren und durch den Sync wieder gebraucht werden
+    if (this.waiting.length > 0 && !this.error) await this.upload();
+  }
+
+  /**
+   * Entfernt Fotos aus Drive, die zu keinem Item mehr gehören. Das Script prüft zusätzlich den
+   * Stand im Google Sheet. Hier bleiben sie noch eine Weile gespeichert (siehe removeUnusedImages).
+   */
+  async cleanUp(): Promise<void> {
+    const client = this.#client;
+    if (!client) return;
+    try {
+      const unused = [...this.available].filter((id) => !this.#used.has(id) && !this.#pending.has(id));
+      for (let i = 0; i < unused.length; i += MAX_DELETIONS) {
+        const ids = unused.slice(i, i + MAX_DELETIONS);
+        const kept = new Set(await client.deleteImages(ids));
+        if (this.#client !== client) return; // inzwischen getrennt oder neu verbunden
+        await this.#setNotInDrive(ids.filter((id) => !kept.has(id)));
+      }
+      this.cleanupError = null;
+    } catch (e) {
+      if (this.#client === client) this.cleanupError = e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  async #setNotInDrive(ids: readonly string[]): Promise<void> {
+    await markNotInDrive(ids);
+    for (const id of ids) this.#pending.add(id);
+    channel.postMessage('changed');
   }
 
   /** Lädt alle Fotos im Hintergrund auf das Gerät, damit sie auch offline sichtbar sind. */

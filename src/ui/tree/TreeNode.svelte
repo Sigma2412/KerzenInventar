@@ -4,6 +4,7 @@
   import StockBadge from '../common/StockBadge.svelte';
   import { inventory } from '../../app/inventory.svelte';
   import { ui } from '../../app/ui.svelte';
+  import { view } from '../../app/view.svelte';
   import type { InventoryNode } from '../../domain/model';
   import { getChildren, priceOf } from '../../domain/tree';
   import { formatPrice, nodeLabel } from '../../domain/format';
@@ -12,13 +13,10 @@
 
   const label = $derived(nodeLabel(node));
   const price = $derived(priceOf(inventory.index, node.id));
-  const expanded = $derived(ui.isExpanded(node.id));
+  const expanded = $derived(view.isExpanded(node.id));
   const summary = $derived(inventory.summaries.get(node.id) ?? { actual: 0, target: 0 });
-  const allChildren = $derived(getChildren(inventory.index, node.id));
-  const children = $derived(
-    allChildren.filter((c) => c.type !== 'item' || !c.discontinued || ui.showDiscontinued),
-  );
-  const hiddenCount = $derived(allChildren.length - children.length);
+  const children = $derived(view.children(node.id));
+  const hiddenCount = $derived(getChildren(inventory.index, node.id).length - children.length);
 
   const itemMeta = $derived.by(() => {
     if (node.type !== 'item') return '';
@@ -26,6 +24,7 @@
     if (node.size) parts.push(node.size);
     if (price !== undefined) parts.push(formatPrice(price));
     if (node.discontinued) parts.push('ausgelistet');
+    if (node.notes) parts.push(`📝 ${node.notes.replace(/\s+/g, ' ')}`);
     return parts.join(' · ');
   });
 </script>
@@ -49,7 +48,7 @@
     </div>
   {:else}
     <div class={['row', node.type]} style:--depth={depth}>
-      <button class="main" onclick={() => ui.toggleExpanded(node.id)}>
+      <button class="main" onclick={() => view.toggle(node.id)}>
         <span class={['chevron', { open: expanded }]} aria-hidden="true">▸</span>
         <span class="text">
           <span class="name">{label}</span>
@@ -136,6 +135,9 @@
   }
 
   .meta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 0.8rem;
     font-weight: 400;
     color: var(--color-text-muted);
@@ -143,6 +145,7 @@
 
   .chevron {
     display: inline-block;
+    flex: none;
     width: 1rem;
     transition: transform 0.15s;
     color: var(--color-text-muted);
@@ -153,6 +156,7 @@
   }
 
   .bullet {
+    flex: none;
     width: 1rem;
     text-align: center;
     color: var(--color-text-muted);

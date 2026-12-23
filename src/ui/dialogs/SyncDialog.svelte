@@ -48,7 +48,7 @@
   }
 </script>
 
-<Modal title="Synchronisation" dirty={(!sync.settings || editing) && (url !== '' || secret !== '')} onclose={() => ui.close()}>
+<Modal title="Synchronisation" onclose={() => ui.close()}>
   {#if !sync.settings || editing}
     <form class="form" onsubmit={connect}>
       <label class="field">
@@ -95,6 +95,11 @@
       {/if}
       {#if images.error && images.error !== sync.error}
         <p class="form-error" role="alert">Fotos: {images.error}</p>
+      {/if}
+      {#if images.cleanupError}
+        <p class="form-info">
+          Nicht mehr verwendete Fotos konnten noch nicht aus Google Drive entfernt werden: {images.cleanupError}
+        </p>
       {/if}
       {#if sync.error}<p class="form-error" role="alert">{sync.error}</p>{/if}
       {#if sync.open}

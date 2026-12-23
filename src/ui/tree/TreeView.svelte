@@ -2,13 +2,15 @@
   import { inventory } from '../../app/inventory.svelte';
   import { sync } from '../../app/sync.svelte';
   import { ui } from '../../app/ui.svelte';
-  import { getChildren } from '../../domain/tree';
+  import { view } from '../../app/view.svelte';
   import TreeNode from './TreeNode.svelte';
 
-  const roots = $derived(getChildren(inventory.index, null));
+  const roots = $derived(view.children(null));
 </script>
 
-{#if roots.length === 0}
+{#if view.active && roots.length === 0 && inventory.index.byId.size > 0}
+  <p class="empty-state">Nichts gefunden.</p>
+{:else if roots.length === 0}
   <section class="empty-state">
     <p>Noch keine Einträge.</p>
     <p class="hint">Lege zuerst eine Preis-Kategorie an, z. B. „2,50&nbsp;€“.</p>

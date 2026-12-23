@@ -3,6 +3,7 @@
   import Modal from '../common/Modal.svelte';
   import { inventory } from '../../app/inventory.svelte';
   import { ui } from '../../app/ui.svelte';
+  import { view } from '../../app/view.svelte';
   import { nodeLabel } from '../../domain/format';
   import { createCategory, getPath, renameCategory } from '../../domain/tree';
   import { errorMessage } from './errors';
@@ -30,6 +31,7 @@
         if (!targetParentId) return;
         const created = createCategory(inventory.index, targetParentId, name);
         await inventory.commit([created]);
+        view.reset();
         ui.expand(...getPath(inventory.index, targetParentId).map((n) => n.id));
       }
       ui.close();
@@ -39,7 +41,7 @@
   }
 </script>
 
-<Modal title={existing ? 'Kategorie umbenennen' : 'Neue Unterkategorie'} dirty={name !== (existing?.name ?? '')} onclose={() => ui.close()}>
+<Modal title={existing ? 'Kategorie umbenennen' : 'Neue Unterkategorie'} onclose={() => ui.close()}>
   <form class="form" onsubmit={submit}>
     {#if location}<p class="form-info">In: {location}</p>{/if}
     <label class="field">

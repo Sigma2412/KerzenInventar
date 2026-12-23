@@ -74,6 +74,7 @@ function readNode(raw: unknown, index: number): InventoryNode {
       if (raw.imageFileId !== undefined && typeof raw.imageFileId !== 'string') {
         fail(index, '„imageFileId“ muss Text sein.');
       }
+      if (raw.notes !== undefined && typeof raw.notes !== 'string') fail(index, '„notes“ muss Text sein.');
       return {
         ...base,
         type: 'item',
@@ -84,6 +85,7 @@ function readNode(raw: unknown, index: number): InventoryNode {
         discontinued: raw.discontinued,
         ...(raw.size !== undefined ? { size: raw.size as Size } : {}),
         ...(raw.imageFileId !== undefined ? { imageFileId: raw.imageFileId as string } : {}),
+        ...(raw.notes ? { notes: raw.notes as string } : {}),
       };
     }
 

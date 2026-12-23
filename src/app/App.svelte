@@ -2,9 +2,9 @@
   import { onMount } from 'svelte';
   import SyncStatus from '../ui/common/SyncStatus.svelte';
   import UpdateBanner from '../ui/common/UpdateBanner.svelte';
+  import Toolbar from '../ui/tree/Toolbar.svelte';
   import TreeView from '../ui/tree/TreeView.svelte';
   import DialogHost from '../ui/dialogs/DialogHost.svelte';
-  import { isContainer } from '../domain/model';
   import { inventory } from './inventory.svelte';
   import { sync } from './sync.svelte';
   import { ui } from './ui.svelte';
@@ -12,10 +12,6 @@
   onMount(() => {
     void inventory.load().then(() => sync.load());
   });
-
-  function expandAll() {
-    ui.expand(...[...inventory.index.byId.values()].filter(isContainer).map((n) => n.id));
-  }
 
   // Änderungen kurz nach der letzten Eingabe automatisch synchronisieren
   $effect(() => {
@@ -61,21 +57,7 @@
     <p class="loading">Lade Inventar …</p>
   {:else if inventory.status === 'ready'}
     {#if inventory.index.byId.size > 0}
-      <div class="toolbar">
-        <label class="checkbox toggle">
-          <input
-            type="checkbox"
-            checked={ui.showDiscontinued}
-            onchange={(e) => ui.setShowDiscontinued(e.currentTarget.checked)}
-          />
-          Ausgelistete anzeigen
-        </label>
-        <button class="btn btn-primary small" onclick={() => ui.open({ kind: 'price-form' })}>
-          + Preis
-        </button>
-        <button class="btn small" onclick={expandAll}>Alle aufklappen</button>
-        <button class="btn small" onclick={() => ui.collapseAll()}>Alle einklappen</button>
-      </div>
+      <Toolbar />
     {/if}
     <TreeView />
   {/if}
@@ -146,25 +128,6 @@
     padding-bottom: calc(env(safe-area-inset-bottom) + 5rem);
   }
 
-  .toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.75rem;
-  }
-
-  .toggle {
-    flex: 1 1 auto;
-    font-size: 0.9rem;
-  }
-
-  .small {
-    min-height: 2.5rem;
-    padding: 0.3rem 0.8rem;
-    font-size: 0.9rem;
-  }
-
   @media (max-width: 26rem) {
     .app-header {
       gap: 0.5rem;
@@ -172,10 +135,6 @@
 
     h1 {
       font-size: 1.05rem;
-    }
-
-    .toolbar .small:not(.btn-primary) {
-      flex: 1 1 auto;
     }
   }
 

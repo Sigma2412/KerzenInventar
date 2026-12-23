@@ -5,14 +5,22 @@ Private Inventar-App als **Progressive Web App (PWA)** für Android und iOS.
 - läuft im Browser und lässt sich wie eine App auf den Home-Bildschirm legen – ohne App-Store
 - funktioniert offline
 - synchronisiert über ein Google Sheet im **eigenen** Google Drive
-- verursacht keine Kosten
+- kommt mit kostenlosen Diensten aus (GitHub Pages, Google Drive, Google Apps Script)
+
+> **⚠ Beta:** Das Projekt ist noch in der Erprobung. Fehler, Datenverlust und Änderungen am
+> Datenformat sind möglich. Bitte regelmäßig ein [Backup](#menü--oben-rechts) exportieren und den
+> [Haftungsausschluss](docs/haftungsausschluss.md) beachten.
+>
+> **Mit der Hilfe von KI erstellt:** Code und Dokumentation sind mit Hilfe von Claude, dem KI-Assistenten von
+> Anthropic, entstanden.
 
 Details zu Architektur und Planung: [PLAN.md](PLAN.md)
 
 Inhalt: [App nutzen](#app-nutzen-ohne-entwicklungsumgebung) ·
 [Synchronisation einrichten](docs/apps-script-setup.md) ·
 [Hilfe bei Problemen](#hilfe-bei-problemen) · [Entwicklung](#entwicklung) ·
-[Veröffentlichen](#veröffentlichen-auf-github-pages) · [Datenschutz](#datenschutz)
+[Veröffentlichen](#veröffentlichen-auf-github-pages) · [Datenschutz](#datenschutz) ·
+[Haftungsausschluss](docs/haftungsausschluss.md)
 
 ---
 
@@ -64,7 +72,21 @@ Das Inventar ist ein Baum:
 - **Löschen:** Kategorien lassen sich nur löschen, wenn darin keine Items mehr im Sortiment sind.
   Ausgelistete Items und leere Unterkategorien werden dabei mitgelöscht.
 - **Ausgelistete Items** („aus dem Sortiment genommen“) sind ausgeblendet. Der Schalter
-  *Ausgelistete anzeigen* blendet sie durchgestrichen ein. Sie zählen nicht in die Summen.
+  *Ausgelistete anzeigen* unter *Filter* blendet sie durchgestrichen ein. Sie zählen nicht in die Summen.
+
+- **Notiz:** Jedes Item hat ein freies Textfeld (höchstens 2000 Zeichen). Der Anfang steht mit 📝 in
+  der Liste.
+
+**Suchen, filtern, sortieren**
+
+- **Suche:** durchsucht Name, Größe, Notiz, Kategorien und Preis. Mehrere Wörter müssen alle
+  vorkommen, z. B. `vögel groß`. Groß-/Kleinschreibung und Umlautpunkte sind egal (`vogel` findet
+  *Vögel*).
+- **Filter → Bestand:** nur Items, bei denen etwas fehlt, nichts vorhanden ist oder die vollständig
+  sind.
+- **Filter → Sortieren nach:** Name, Größe oder Fehlmenge (größte zuerst). Das gilt für die Items
+  innerhalb einer Kategorie; Kategorien bleiben alphabetisch. Jedes Gerät merkt sich seine Sortierung.
+- Die Summen an den Kategorien zählen immer alle Items, auch wenn gerade gefiltert wird.
 
 **Bestände** werden als *Haben/Soll* angezeigt:
 
@@ -86,7 +108,11 @@ Aufnahmeort. Das funktioniert auch offline: Das Foto bleibt auf dem Gerät und w
 Abgleich hochgeladen. Umgekehrt lädt die App alle Fotos auf jedes Gerät, damit sie ohne Internet
 sichtbar sind. „…“ in der Liste bedeutet, dass ein Foto noch nicht angekommen ist.
 
-Ersetzte und entfernte Fotos bleiben im Ordner `KerzenInventar_Bilder` in Google Drive liegen.
+Wird ein Foto ersetzt oder entfernt oder sein Item gelöscht, legt der nächste Abgleich die Datei in
+den **Papierkorb von Google Drive**. Dort löscht Google sie nach 30 Tagen endgültig. Braucht ein
+anderes Gerät das Foto nach einem Konflikt doch noch, lädt die App es wieder hoch. Ein sehr altes
+Backup kann dagegen auf Fotos verweisen, die es nicht mehr gibt.
+
 Backup-Dateien enthalten keine Fotos, nur den Verweis darauf. Ohne Synchronisation gibt es Fotos
 also nur auf dem jeweiligen Gerät.
 
@@ -242,7 +268,7 @@ Hinweise:
 ```
 ├─ .github/workflows/deploy.yml   Build + Veröffentlichung auf GitHub Pages
 ├─ apps-script/                   Script für das Google Sheet und seine Berechtigungen
-├─ docs/                          Einrichtung der Synchronisation, Checkliste für das Handy
+├─ docs/                          Einrichtung der Synchronisation, Handy-Checkliste, Haftungsausschluss
 ├─ public/icon.svg                App-Icon (daraus werden beim Build alle PNG-Icons erzeugt)
 ├─ src/
 │  ├─ main.ts                     Einstiegspunkt
@@ -275,7 +301,13 @@ Im Repository stehen keine persönlichen Daten: keine Zugangsschlüssel, keine S
 keine Drive-Links und keine Inventardaten. Diese Angaben werden nur lokal auf dem jeweiligen Gerät
 gespeichert. Jede Nutzergruppe verwendet ihr eigenes Google Drive.
 
+## Haftungsausschluss
+
+Die Nutzung erfolgt auf eigene Verantwortung, soweit gesetzlich zulässig ohne Gewährleistung und
+Haftung, z. B. für Datenverlust oder Kosten. Der vollständige Text steht in
+[docs/haftungsausschluss.md](docs/haftungsausschluss.md).
+
 ## Lizenz
 
 [MIT-Lizenz](LICENSE): Der Code darf frei genutzt, verändert und weitergegeben werden, solange der
-Lizenztext erhalten bleibt. Ohne Gewährleistung.
+Lizenztext erhalten bleibt. Rechtlich maßgeblich für Gewährleistung und Haftung ist der Lizenztext.

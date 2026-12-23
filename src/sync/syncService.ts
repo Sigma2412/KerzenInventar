@@ -3,7 +3,8 @@ import type { InventoryNode } from '../domain/model';
 import { SyncError, type SyncClient } from './scriptClient';
 
 export type SyncOutcome =
-  | { kind: 'synced'; nodes: InventoryNode[] }
+  /** `remote`: Stand der anderen Geräte vor dem Zusammenführen */
+  | { kind: 'synced'; nodes: InventoryNode[]; remote: InventoryNode[] }
   | { kind: 'conflicts'; conflicts: Conflict[]; remote: InventoryNode[] };
 
 const MAX_ATTEMPTS = 4;
@@ -22,10 +23,10 @@ export async function synchronize(
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const { nodes, conflicts } = mergeInventories(base, local, remote.nodes, resolutions);
     if (conflicts.length > 0) return { kind: 'conflicts', conflicts, remote: remote.nodes };
-    if (sameInventory(nodes, remote.nodes)) return { kind: 'synced', nodes };
+    if (sameInventory(nodes, remote.nodes)) return { kind: 'synced', nodes, remote: remote.nodes };
 
     const result = await client.push(remote.revision, nodes);
-    if (result.ok) return { kind: 'synced', nodes };
+    if (result.ok) return { kind: 'synced', nodes, remote: remote.nodes };
     remote = result.current;
   }
   throw new SyncError('Ein anderes Gerät ändert gerade laufend Daten. Bitte gleich noch einmal versuchen.');

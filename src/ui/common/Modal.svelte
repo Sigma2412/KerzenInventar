@@ -4,15 +4,8 @@
   let {
     title,
     onclose,
-    dirty = false,
     children,
-  }: {
-    title: string;
-    onclose: () => void;
-    /** Es gibt ungespeicherte Eingaben: Ein Tipp daneben schließt den Dialog dann nicht. */
-    dirty?: boolean;
-    children: Snippet;
-  } = $props();
+  }: { title: string; onclose: () => void; children: Snippet } = $props();
 
   let dialog: HTMLDialogElement;
 
@@ -35,15 +28,10 @@
     event.preventDefault();
     onclose();
   }
-
-  function handleClick(event: MouseEvent) {
-    // Klick auf den abgedunkelten Hintergrund schließt den Dialog
-    if (event.target === dialog && !dirty) onclose();
-  }
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-<dialog bind:this={dialog} oncancel={handleCancel} onclick={handleClick} aria-labelledby="modal-title">
+<!-- Ein Tipp neben den Dialog schließt ihn absichtlich nicht, damit keine Eingaben verloren gehen. -->
+<dialog bind:this={dialog} oncancel={handleCancel} aria-labelledby="modal-title">
   <div class="sheet">
     <header>
       <h2 id="modal-title">{title}</h2>

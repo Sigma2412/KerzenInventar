@@ -40,7 +40,7 @@ type NodeMap = Map<string, InventoryNode>;
 const FIELDS: Record<InventoryNode['type'], readonly string[]> = {
   price: ['priceCents', 'sortIndex'],
   category: ['parentId', 'name', 'sortIndex'],
-  item: ['parentId', 'name', 'size', 'imageFileId', 'target', 'actual', 'discontinued', 'sortIndex'],
+  item: ['parentId', 'name', 'size', 'imageFileId', 'notes', 'target', 'actual', 'discontinued', 'sortIndex'],
 };
 
 function get(node: InventoryNode, field: string): unknown {

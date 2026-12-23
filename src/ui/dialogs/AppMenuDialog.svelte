@@ -2,6 +2,9 @@
   import Modal from '../common/Modal.svelte';
   import { ui, type DialogState } from '../../app/ui.svelte';
 
+  const DISCLAIMER_URL =
+    'https://github.com/Sigma2412/KerzenInventar/blob/main/docs/haftungsausschluss.md';
+
   const version = new Date(__BUILD_TIME__).toLocaleString('de-DE', {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -49,7 +52,11 @@
       </li>
     {/each}
   </ul>
-  <p class="version">App-Version vom {version}</p>
+  <p class="version">
+    Beta – Nutzung auf eigene Verantwortung<br />
+    <a href={DISCLAIMER_URL} target="_blank" rel="noopener noreferrer">Haftungsausschluss</a><br />
+    App-Version vom {version}
+  </p>
 </Modal>
 
 <style>
@@ -90,8 +97,13 @@
   .version {
     margin: 1rem 0 0;
     font-size: 0.8rem;
+    line-height: 1.8;
     text-align: center;
     color: var(--color-text-muted);
+  }
+
+  .version a {
+    color: var(--color-primary);
   }
 
   .hint {

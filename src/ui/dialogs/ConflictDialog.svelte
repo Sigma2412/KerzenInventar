@@ -32,6 +32,7 @@
     name: 'Name',
     size: 'Größe',
     imageFileId: 'Foto',
+    notes: 'Notiz',
     target: 'Soll',
     actual: 'Haben',
     discontinued: 'Sortiment',

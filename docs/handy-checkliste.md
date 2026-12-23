@@ -24,6 +24,7 @@ Android-Gerät und einem iPhone. Vorher in der App unter *⋮ → Backup exporti
 - [ ] *Aufnehmen* öffnet die Kamera, *Auswählen* die Galerie
 - [ ] Hoch- und Querformat werden richtig herum angezeigt
 - [ ] Nach der Aufnahme sind die übrigen Eingaben im Formular noch da
+- [ ] Foto an einem Item entfernen: Nach dem Abgleich liegt die Datei im Papierkorb von Google Drive
 
 ## Konflikt
 
@@ -33,6 +34,7 @@ Android-Gerät und einem iPhone. Vorher in der App unter *⋮ → Backup exporti
 
 ## Bedienung
 
+- [ ] Ein Tipp neben einen Dialog schließt ihn nicht
 - [ ] Schnelles Tippen auf + und − zoomt nicht
 - [ ] Die Zurück-Geste (Android) schließt einen offenen Dialog, nicht die App
 - [ ] Die Bildschirmtastatur verdeckt das bearbeitete Feld nicht

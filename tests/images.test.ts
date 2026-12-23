@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createItem, buildIndex, updateItem } from '../src/domain/tree';
 import type { InventoryNode, ItemData } from '../src/domain/model';
-import { createScriptClient } from '../src/sync/scriptClient';
+import { MAX_DELETIONS, createScriptClient } from '../src/sync/scriptClient';
 import { createFakeAppsScript } from './fakeAppsScript';
 
 let script: ReturnType<typeof createFakeAppsScript>;
@@ -76,6 +76,29 @@ describe('Fotos über Code.gs', () => {
     script.drive.failing = false;
     await client().uploadImage('bild-1', photo);
     expect(script.files.size).toBe(2);
+  });
+
+  it('legt nur unbenutzte Fotos in den Papierkorb', async () => {
+    const c = client();
+    for (const id of ['benutzt', 'geloescht', 'frei']) await c.uploadImage(id, photo);
+    const meta = { parentId: 'p', target: 1, actual: 0, discontinued: false, sortIndex: 0, updatedAt: 'x' };
+    await c.push('', [
+      { id: 'p', type: 'price', parentId: null, priceCents: 1, sortIndex: 0, updatedAt: 'x' },
+      { ...meta, id: 'a', type: 'item', name: 'A', imageFileId: 'benutzt' },
+      { ...meta, id: 'b', type: 'item', name: 'B', imageFileId: 'geloescht', deleted: true },
+    ]);
+    expect(await c.deleteImages(['benutzt', 'geloescht', 'frei', 'fehlt'])).toEqual(['benutzt']);
+    expect(photos().filter((f) => !f.trashed).map((f) => f.name)).toEqual(['benutzt.jpg']);
+    expect(await c.getImage('frei')).toBeNull();
+    // erneut gebraucht: lässt sich wieder hochladen
+    await c.uploadImage('frei', photo);
+    expect(await c.getImage('frei')).not.toBeNull();
+  });
+
+  it('begrenzt die Zahl der Löschungen je Aufruf', async () => {
+    const ids = Array.from({ length: MAX_DELETIONS + 1 }, (_, i) => `b${i}`);
+    await expect(client().deleteImages(ids)).rejects.toThrow();
+    expect(await client().deleteImages(ids.slice(1))).toEqual([]);
   });
 
   it('lehnt unzulässige Kennungen ab', async () => {

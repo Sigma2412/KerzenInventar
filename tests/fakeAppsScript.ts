@@ -60,6 +60,11 @@ export function createFakeAppsScript({ withImages = true } = {}) {
         if (!name) throw new Error(`Unbekannte Abfrage: ${q}`);
         return { files: [...files].filter(([, f]) => f.name === name && !f.trashed).map(([id]) => ({ id })) };
       },
+      update: (meta: { trashed: boolean }, id: string) => {
+        const file = files.get(id);
+        if (!file) throw new Error('File not found');
+        Object.assign(file, meta);
+      },
       remove: (id: string) => void files.delete(id),
     },
   };
